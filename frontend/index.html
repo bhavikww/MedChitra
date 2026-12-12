@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f04e23" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MedChitra · Patient App</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --surface-2: #262626;
+      --card: #f4f3ef;
+      --accent: #f04e23;
+      --ok: #16a34a;
+      --warn: #eab308;
+      --danger: #dc2626;
+      --ink: #181818;
+      --muted: #9a968e;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #f4f3ef; min-height: 100vh; position: relative; overflow-x: hidden; }
+
+    /* AMBIENT BLURRED TIME-OF-DAY SCENE BACKDROP */
+    #ambient-backdrop {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0; transition: opacity 0.45s ease;
+      overflow: hidden;
+    }
+    #ambient-backdrop.visible { opacity: 1; }
+    #ambient-backdrop-img {
+      position: absolute; inset: -32px;
+      background-size: cover; background-position: center;
+      filter: blur(20px) saturate(1.2) brightness(0.75);
+      transform: scale(1.08);
+      transition: background-image 0.55s ease;
+    }
+    #ambient-backdrop::after {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(circle at top, rgba(18, 18, 18, 0.25) 0%, rgba(12, 12, 14, 0.72) 100%);
+    }
+    header, .container { position: relative; z-index: 1; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 14px 20px; border-bottom: 1px solid rgba(255,255,255,0.09);
+      background: rgba(20, 20, 22, 0.85); backdrop-filter: blur(12px);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand { font-weight: 800; font-size: 20px; letter-spacing: 0.4px; }
+    .brand span { color: var(--accent); }
+    .sync-pill {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: #252525; color: var(--muted); border: 1px solid #333;
+    }
+    .sync-pill.live { color: #86efac; border-color: #166534; background: #052e16; }
+    .sync-pill.offline { color: #fde047; border-color: #854d0e; background: #422006; }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tabs button {
+      background: #242424; color: #f4f3ef; border: 1px solid #3a3a3a;
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    .tabs button.active { background: var(--accent); border-color: var(--accent); font-weight: 700; }
+    .tabs button:disabled { opacity: 0.4; cursor: not-allowed; }
+    #install-btn { display: none; background: #0f766e; border-color: #115e59; }
+
+    .container { max-width: 1040px; margin: 20px auto; padding: 0 16px 32px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .box {
+      background: var(--surface); padding: 20px; border-radius: 14px;
+      border: 1px solid #2e2e2e; margin-bottom: 18px;
+    }
+    .box h3 { margin-top: 0; margin-bottom: 10px; font-size: 17px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; padding: 10px 16px;
+      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px;
+    }
+    .btn.secondary { background: #333; }
+    .btn.ok { background: var(--ok); }
+    .btn.small { padding: 7px 12px; font-size: 12px; }
+
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    @media (max-width: 680px) { .upload-grid { grid-template-columns: 1fr; } }
+    .field-label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+    input, select {
+      background: #161616; color: #fff; border: 1px solid #444;
+      padding: 10px; border-radius: 8px; width: 100%; font-size: 14px;
+    }
+
+    /* UBER-STYLE VERIFICATION PROGRESS BAR */
+    .progress-track {
+      width: 100%; height: 12px; background: #2b2b2b; border-radius: 999px;
+      overflow: hidden; margin: 14px 0 18px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #fb923c);
+      transition: width 0.4s ease, background 0.3s ease;
+    }
+    .progress-fill.approved { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    .progress-fill.rejected { background: var(--danger); }
+
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .steps-grid { grid-template-columns: 1fr 1fr; } }
+    .step-card {
+      background: #171717; border: 1px solid #2e2e2e; border-radius: 10px; padding: 12px;
+      font-size: 12px; color: var(--muted);
+    }
+    .step-card.done { border-color: #16a34a; color: #dcfce7; background: #052e16; }
+    .step-card.current { border-color: var(--accent); color: #fff; background: #2b1712; }
+    .step-card.rejected { border-color: var(--danger); color: #fecaca; background: #3b0d0d; }
+    .step-title { font-weight: 700; font-size: 13px; margin-bottom: 4px; }
+
+    /* VERIFIED PHARMACIST TRANSPARENCY CARD */
+    .pharm-badge-card {
+      margin-top: 16px; background: #14261c; border: 1px solid #166534;
+      border-radius: 12px; padding: 16px; display: none;
+    }
+    .pharm-badge-card.visible { display: block; }
+    .pharm-badge-card.reviewing { background: #261c12; border-color: #c2410c; }
+    .pharm-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px; margin-top: 10px; font-size: 13px;
+    }
+    .pharm-meta-item { background: rgba(0,0,0,0.28); padding: 10px; border-radius: 8px; }
+    .pharm-meta-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .pharm-meta-value { font-weight: 700; color: #fff; }
+
+    .pair-row {
+      margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .pair-code {
+      font-family: monospace; font-size: 18px; font-weight: 800; letter-spacing: 2px;
+      background: #141414; border: 1px dashed var(--accent); padding: 7px 12px; border-radius: 8px;
+    }
+
+    /* STRICT ZERO-TEXT PATIENT SCHEDULE */
+    .slot-switcher {
+      display: flex; gap: 14px; justify-content: center; align-items: center;
+      margin-bottom: 18px;
+    }
+    .slot-pill-btn {
+      width: 62px; height: 48px; border-radius: 999px; border: 2px solid #353535;
+      background: #202020; color: #f4f3ef; display: grid; place-items: center;
+      cursor: pointer; transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .slot-pill-btn:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .slot-pill-btn.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 6px 18px rgba(240,78,35,0.35); }
+    .slot-pill-btn.done { background: #14532d; border-color: #22c55e; }
+    .slot-connector { width: 28px; height: 3px; border-radius: 999px; background: #2f2f2f; }
+    .slot-connector.done { background: #22c55e; }
+
+    .zero-text-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 8px;
+    }
+    @media (max-width: 1020px) { .zero-text-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .zero-text-grid { grid-template-columns: 1fr; } }
+
+    .slot-card {
+      position: relative; background: rgba(250, 249, 245, 0.92); backdrop-filter: blur(12px);
+      color: var(--ink); border-radius: 24px;
+      overflow: hidden; display: flex; flex-direction: column; align-items: stretch;
+      border: 3px solid rgba(255, 255, 255, 0.22); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .slot-card:hover { transform: translateY(-4px); }
+    .slot-card.active-slot {
+      border-color: var(--accent);
+      box-shadow: 0 22px 46px rgba(240, 78, 35, 0.34), 0 0 0 4px rgba(240, 78, 35, 0.28);
+    }
+    .slot-card.taken-slot {
+      border-color: var(--ok);
+      background: rgba(240, 253, 244, 0.94);
+      box-shadow: 0 18px 36px rgba(22, 163, 74, 0.28);
+    }
+    .slot-banner {
+      padding: 20px 16px 16px; display: flex; justify-content: center; align-items: center;
+      position: relative; overflow: hidden; min-height: 92px;
+    }
+    .slot-banner::before {
+      content: ""; position: absolute; inset: -10px; z-index: 0;
+      background-size: cover; background-position: center;
+      filter: blur(3.5px) saturate(1.15); transform: scale(1.06);
+    }
+    .slot-banner::after {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+    }
+    .slot-banner > * { position: relative; z-index: 1; }
+    .slot-banner.morning::before { background-image: url("/assets/bg-morning.jpg"); }
+    .slot-banner.morning::after { background: linear-gradient(180deg, rgba(255, 237, 213, 0.22), rgba(251, 146, 60, 0.32)); }
+    .slot-banner.afternoon::before { background-image: url("/assets/bg-afternoon.jpg"); }
+    .slot-banner.afternoon::after { background: linear-gradient(180deg, rgba(254, 249, 195, 0.16), rgba(56, 189, 248, 0.24)); }
+    .slot-banner.evening::before { background-image: url("/assets/bg-evening.jpg"); }
+    .slot-banner.evening::after { background: linear-gradient(180deg, rgba(192, 132, 252, 0.22), rgba(249, 115, 22, 0.28)); }
+    .slot-banner.night::before { background-image: url("/assets/bg-night.jpg"); }
+    .slot-banner.night::after { background: linear-gradient(180deg, rgba(15, 23, 42, 0.28), rgba(30, 27, 75, 0.42)); }
+
+    .taken-corner {
+      position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
+      border-radius: 999px; background: var(--ok); color: #fff;
+      display: grid; place-items: center; box-shadow: 0 4px 10px rgba(22, 163, 74, 0.4);
+    }
+    .slot-body {
+      padding: 18px 16px 20px; display: flex; flex-direction: column; align-items: center;
+      justify-content: space-between; gap: 18px; flex: 1;
+    }
+    .slot-actions { display: flex; gap: 16px; align-items: center; justify-content: center; }
+    .pill-group {
+      display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+      width: 100%; min-height: 76px; justify-content: center;
+    }
+    .pill-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: #ffffff; padding: 10px 14px; border-radius: 16px; cursor: pointer;
+      border: 1.5px solid #e5e2da; box-shadow: 0 3px 10px rgba(24, 24, 24, 0.06);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .pill-item:hover {
+      transform: scale(1.02); border-color: var(--accent);
+      box-shadow: 0 6px 14px rgba(240, 78, 35, 0.15);
+    }
+    .food-badge {
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+      display: grid; place-items: center;
+    }
+    .food-badge.before { background: #fff7ed; border: 1.5px solid #fdba74; }
+    .food-badge.after { background: #f0fdf4; border: 1.5px solid #86efac; }
+    .food-badge.any { background: #f1f5f9; border: 1.5px solid #cbd5e1; }
+    .pills-tray {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+      gap: 6px; flex: 1;
+    }
+    .rest-slot-icon {
+      display: grid; place-items: center; padding: 14px; border-radius: 16px;
+      background: rgba(148, 163, 184, 0.1); border: 2px dashed #cbd5e1;
+    }
+    .icon-btn {
+      background: var(--ink); color: var(--card); border: none; border-radius: 999px;
+      width: 60px; height: 60px; display: grid; place-items: center; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(24, 24, 24, 0.2);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--accent); transform: scale(1.06); }
+    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn.take-btn { background: #e5e2da; color: var(--ink); }
+    .icon-btn.take-btn:hover { background: #22c55e; color: #fff; }
+    .icon-btn.take-btn.done { background: var(--ok); color: #fff; box-shadow: 0 6px 18px rgba(22, 163, 74, 0.38); }
+    .icon-btn.snooze-btn { background: #fef08a; color: var(--ink); }
+    .icon-btn.snooze-btn:hover { background: #facc15; }
+
+    /* SMART ALARM CLOCK KIOSK MODE */
+    .clock-stage {
+      position: relative; overflow: hidden;
+      background: rgba(12, 12, 15, 0.65); backdrop-filter: blur(18px);
+      border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 30px;
+      padding: 28px 24px; max-width: 720px; margin: 10px auto; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .clock-stage::before {
+      content: ""; position: absolute; inset: -16px; z-index: 0;
+      background-image: var(--scene-bg, url("/assets/bg-morning.jpg"));
+      background-size: cover; background-position: center;
+      filter: blur(14px) brightness(0.65); transform: scale(1.06);
+      transition: background-image 0.5s ease;
+    }
+    .clock-stage > * { position: relative; z-index: 1; }
+    .clock-stage.ringing { border-color: var(--accent); animation: pulse-ring 1.2s infinite; }
+    @keyframes pulse-ring {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(240, 78, 35, 0.55); }
+      50% { box-shadow: 0 0 0 18px rgba(240, 78, 35, 0); }
+    }
+    .clock-digits {
+      font-size: clamp(54px, 12vw, 96px); font-weight: 800; letter-spacing: 3px; line-height: 1;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    }
+    .clock-card {
+      background: rgba(250, 249, 245, 0.94); color: var(--ink); border-radius: 22px; overflow: hidden;
+      width: 100%; display: flex; flex-direction: column; align-items: stretch;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .clock-controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    /* SMARTWATCH COMPANION MODE */
+    .watch-shell {
+      position: relative; overflow: hidden;
+      width: 306px; min-height: 368px; margin: 18px auto; border-radius: 58px;
+      background: #080808; border: 8px solid #303030; padding: 16px 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
+    }
+    .watch-shell::before {
+      content: ""; position: absolute; inset: -10px; z-index: 0;
+      background-image: var(--scene-bg, url("/assets/bg-morning.jpg"));
+      background-size: cover; background-position: center;
+      filter: blur(10px) brightness(0.6); transform: scale(1.06);
+      transition: background-image 0.5s ease;
+    }
+    .watch-shell > * { position: relative; z-index: 1; }
+    .watch-shell.ringing { border-color: var(--accent); }
+    .watch-time { font-size: 24px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 3px 10px rgba(0,0,0,0.6); }
+    .watch-card {
+      background: rgba(250, 249, 245, 0.94); color: var(--ink); border-radius: 26px; overflow: hidden;
+      width: 100%; display: flex; flex-direction: column; align-items: stretch;
+    }
+    .watch-card .slot-banner { padding: 10px; }
+    .watch-card .slot-body { padding: 10px; gap: 10px; }
+    .watch-card .icon-btn { width: 48px; height: 48px; }
+    @media (max-width: 340px) {
+      header, .clock-controls { display: none; }
+      .watch-shell { width: 100vw; height: 100vh; margin: 0; border-radius: 0; border: none; }
+    }
+
+    @media print {
+      header, .tabs, #panel-upload, #panel-clock, #panel-watch, .slot-switcher { display: none !important; }
+      body { background: #fff; }
+      .panel { display: none !important; }
+      #panel-patient { display: block !important; }
+      .zero-text-grid { grid-template-columns: repeat(3, 1fr); }
+      .slot-card { border: 2px solid #181818; }
+    }
+  </style>
+</head>
+<body>
+  <div id="ambient-backdrop"><div id="ambient-backdrop-img"></div></div>
+  <header>
+    <div class="brand-wrap">
+      <div class="brand">Med<span>Chitra</span></div>
+      <span id="sync-badge" class="sync-pill">Patient App</span>
+    </div>
+    <div class="tabs">
+      <button id="tab-upload" class="active" onclick="switchTab('upload')">Upload &amp; Track</button>
+      <button id="tab-patient" disabled onclick="switchTab('patient')">Patient (0 Words)</button>
+      <button id="tab-clock" disabled onclick="switchTab('clock')">Smart Clock</button>
+      <button id="tab-watch" disabled onclick="switchTab('watch')">Watch</button>
+      <button id="install-btn" onclick="triggerInstall()">Install App</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- 1. CUSTOMER UPLOAD & LIVE VERIFICATION TRACKER -->
+    <div id="panel-upload" class="panel active">
+      <div class="box">
+        <h3>1. Upload Your Prescription</h3>
+        <div class="muted">
+          Upload a photo of your prescription. A licensed MedChitra pharmacist verifies every medicine and dosage before your visual &amp; voice schedule activates.
+        </div>
+        <div class="upload-grid">
+          <label class="field-label">
+            Prescription Photo (JPG / PNG)
+            <input type="file" id="rx-file" accept="image/*" />
+          </label>
+          <label class="field-label">
+            Preferred Voice Language
+            <select id="lang-select">
+              <option value="en">English</option>
+              <option value="hi">Hindi (हिन्दी)</option>
+              <option value="ta">Tamil (தமிழ்)</option>
+            </select>
+          </label>
+        </div>
+        <div style="margin-top: 12px;">
+          <label class="field-label">
+            Optional Note for Pharmacist (e.g., preferred alarm times or patient age)
+            <input type="text" id="patient-note" placeholder="Optional note for the verifying pharmacist..." />
+          </label>
+        </div>
+        <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn" onclick="uploadPrescription()">Upload Prescription</button>
+          <button class="btn secondary" onclick="submitSampleRequest()">Send Sample Prescription (Demo)</button>
+        </div>
+        <div id="upload-msg" class="muted" style="margin-top: 10px;"></div>
+      </div>
+
+      <div id="tracker-box" class="box" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0;">2. Verification Status</h3>
+          <span id="req-id-pill" class="sync-pill">Request #</span>
+        </div>
+        <div id="status-headline" style="margin-top: 8px; font-weight: 700; font-size: 16px;"></div>
+
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div class="steps-grid">
+          <div id="step-1" class="step-card">
+            <div class="step-title">1. Uploaded</div>
+            <div>Prescription received securely</div>
+          </div>
+          <div id="step-2" class="step-card">
+            <div class="step-title">2. AI Pre-Scan</div>
+            <div>Sent to pharmacist queue</div>
+          </div>
+          <div id="step-3" class="step-card">
+            <div class="step-title">3. Pharmacist Review</div>
+            <div>Licensed check in progress</div>
+          </div>
+          <div id="step-4" class="step-card">
+            <div class="step-title">4. Verified &amp; Ready</div>
+            <div>Schedule active on devices</div>
+          </div>
+        </div>
+
+        <div id="rejection-banner" style="display:none; margin-top:14px; padding:12px; border-radius:10px; background:#3b0d0d; border:1px solid #dc2626; color:#fecaca; font-size:13px;"></div>
+
+        <!-- PHARMACIST TRANSPARENCY DETAILS -->
+        <div id="pharm-badge-card" class="pharm-badge-card">
+          <div id="pharm-badge-title" style="font-weight: 800; font-size: 15px;"></div>
+          <div class="pharm-grid">
+            <div class="pharm-meta-item">
+              <div class="pharm-meta-label">Verified Pharmacist</div>
+              <div id="pharm-name" class="pharm-meta-value">—</div>
+            </div>
+            <div class="pharm-meta-item">
+              <div class="pharm-meta-label">Qualification</div>
+              <div id="pharm-qual" class="pharm-meta-value">—</div>
+            </div>
+            <div class="pharm-meta-item">
+              <div class="pharm-meta-label">Registration / License ID</div>
+              <div id="pharm-license" class="pharm-meta-value">—</div>
+            </div>
+            <div class="pharm-meta-item">
+              <div class="pharm-meta-label">Pharmacy &amp; Verified At</div>
+              <div id="pharm-clinic" class="pharm-meta-value">—</div>
+            </div>
+          </div>
+          <div id="pharm-notes" class="muted" style="margin-top: 10px; color: #d1fae5;"></div>
+        </div>
+
+        <!-- UNLOCKED PLAN & MULTI-DEVICE LAUNCH -->
+        <div id="unlocked-actions" style="display: none; margin-top: 16px; border-top: 1px solid #2e2e2e; padding-top: 14px;">
+          <div style="font-weight: 700; margin-bottom: 8px;">Your Verified Schedule Is Live</div>
+          <div class="pair-row">
+            <span id="pair-code-box" class="pair-code"></span>
+            <button class="btn ok" onclick="switchTab('patient')">Open Zero-Text Card</button>
+            <button class="btn secondary" onclick="switchTab('clock')">Open Smart Clock</button>
+            <button class="btn secondary" onclick="switchTab('watch')">Open Watch</button>
+            <button class="btn small secondary" onclick="copyPairUrl('patient')">Copy Link</button>
+            <button class="btn small secondary" onclick="window.print()">Print Card</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. ZERO-TEXT PATIENT VIEW (NO TEXT OR NUMBERS ALLOWED HERE) -->
+    <div id="panel-patient" class="panel">
+      <div id="slot-switcher" class="slot-switcher"></div>
+      <div id="zero-text-board" class="zero-text-grid"></div>
+    </div>
+
+    <!-- 3. SMART ALARM CLOCK MODE -->
+    <div id="panel-clock" class="panel">
+      <div id="clock-stage" class="clock-stage">
+        <div id="clock-digits" class="clock-digits">08:00</div>
+        <div id="clock-card" class="clock-card"></div>
+      </div>
+      <div class="clock-controls">
+        <button class="btn secondary" onclick="cycleClockSlot(-1)">◀</button>
+        <button class="btn" onclick="triggerAlarmDemo()">🔔</button>
+        <button class="btn secondary" onclick="cycleClockSlot(1)">▶</button>
+      </div>
+    </div>
+
+    <!-- 4. SMARTWATCH COMPANION MODE -->
+    <div id="panel-watch" class="panel">
+      <div id="watch-shell" class="watch-shell">
+        <div id="watch-time" class="watch-time">08:00</div>
+        <div id="watch-card" class="watch-card"></div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn small secondary" onclick="cycleClockSlot(-1)">◀</button>
+          <button class="btn small secondary" onclick="cycleClockSlot(1)">▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.protocol.startsWith("http")
+      ? window.location.origin
+      : "http://127.0.0.1:8000";
+
+    const SLOTS = [
+      { key: "morning", field: "morning_count" },
+      { key: "afternoon", field: "afternoon_count" },
+      { key: "evening", field: "evening_count" },
+      { key: "night", field: "night_count" }
+    ];
+
+    const SCENE_BG = {
+      morning: "/assets/bg-morning.jpg",
+      afternoon: "/assets/bg-afternoon.jpg",
+      evening: "/assets/bg-evening.jpg",
+      night: "/assets/bg-night.jpg"
+    };
+
+    const COLOR_MAP = {
+      white: "#f8fafc", yellow: "#facc15", red: "#ef4444",
+      blue: "#3b82f6", green: "#22c55e", orange: "#f97316",
+      brown: "#78350f", other: "#94a3b8"
+    };
+
+    let currentRequestId = localStorage.getItem("medchitra_request_id") || null;
+    let currentPlanId = localStorage.getItem("medchitra_plan_id") || null;
+    let currentItems = [];
+    let currentZeroWordPlan = null;
+    let currentSlotTimes = { morning: "08:00", afternoon: "13:00", evening: "18:00", night: "21:00" };
+    let currentAdherence = {
+      morning: { status: "pending" },
+      afternoon: { status: "pending" },
+      evening: { status: "pending" },
+      night: { status: "pending" }
+    };
+    let activeTab = "upload";
+    let activeSlot = "morning";
+    let isAlarmRinging = false;
+    let lastAlarmMinute = "";
+    let planEventSource = null;
+    let requestEventSource = null;
+    let deferredInstallPrompt = null;
+
+    function detectDeviceType(mode) {
+      if (mode === "clock") return "smart_clock";
+      if (mode === "watch") return "watch";
+      const w = window.innerWidth;
+      if (w <= 340) return "watch";
+      if (w <= 760) return "phone";
+      if (w <= 1080) return "tablet";
+      return "laptop";
+    }
+
+    function updateSyncBadge(text, stateClass) {
+      const el = document.getElementById("sync-badge");
+      el.textContent = text;
+      el.className = "sync-pill" + (stateClass ? " " + stateClass : "");
+    }
+
+    function setScheduleTabsEnabled(enabled) {
+      ["patient", "clock", "watch"].forEach((t) => {
+        document.getElementById(`tab-${t}`).disabled = !enabled;
+      });
+    }
+
+    function updateAmbientBackdrop() {
+      const backdrop = document.getElementById("ambient-backdrop");
+      const bgImg = document.getElementById("ambient-backdrop-img");
+      const sceneUrl = SCENE_BG[activeSlot] || SCENE_BG.morning;
+      if (bgImg) bgImg.style.backgroundImage = `url("${sceneUrl}")`;
+      if (backdrop) backdrop.classList.toggle("visible", activeTab !== "upload");
+      const clockStage = document.getElementById("clock-stage");
+      const watchShell = document.getElementById("watch-shell");
+      if (clockStage) clockStage.style.setProperty("--scene-bg", `url("${sceneUrl}")`);
+      if (watchShell) watchShell.style.setProperty("--scene-bg", `url("${sceneUrl}")`);
+    }
+
+    function switchTab(tab) {
+      if (["patient", "clock", "watch"].includes(tab) && !currentPlanId) return;
+      activeTab = tab;
+      ["upload", "patient", "clock", "watch"].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
+        document.getElementById(`panel-${t}`).classList.toggle("active", t === tab);
+      });
+      updateAmbientBackdrop();
+      if (tab === "patient") renderZeroTextBoard();
+      if (tab === "clock") renderClockView();
+      if (tab === "watch") renderWatchView();
+      if (currentPlanId && tab !== "upload") {
+        registerCurrentDevice(tab);
+      }
+    }
+
+    async function uploadPrescription() {
+      const fileInput = document.getElementById("rx-file");
+      if (!fileInput.files.length) {
+        alert("Choose a prescription image first.");
+        return;
+      }
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      fd.append("language", document.getElementById("lang-select").value);
+      const note = document.getElementById("patient-note").value.trim();
+      if (note) fd.append("patient_note", note);
+
+      document.getElementById("upload-msg").textContent = "Uploading prescription to MedChitra verification queue...";
+      try {
+        const res = await fetch(`${API_BASE}/api/requests/upload`, { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Upload failed");
+        handleRequestUpdate(data);
+        connectRequestEvents(data.request_id);
+        document.getElementById("upload-msg").textContent = "Prescription uploaded! Waiting for pharmacist verification.";
+      } catch (err) {
+        document.getElementById("upload-msg").textContent = "Upload error: " + err.message;
+      }
+    }
+
+    async function submitSampleRequest() {
+      const lang = document.getElementById("lang-select").value;
+      const note = document.getElementById("patient-note").value.trim();
+      document.getElementById("upload-msg").textContent = "Sending sample prescription to verification queue...";
+      try {
+        const res = await fetch(`${API_BASE}/api/requests/sample`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ language: lang, patient_note: note || null })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Submit failed");
+        handleRequestUpdate(data);
+        connectRequestEvents(data.request_id);
+        document.getElementById("upload-msg").textContent = "Sample submitted! A licensed pharmacist will review it shortly.";
+      } catch (err) {
+        document.getElementById("upload-msg").textContent = "Error: " + err.message;
+      }
+    }
+
+    function handleRequestUpdate(req) {
+      if (!req || !req.request_id) return;
+      currentRequestId = req.request_id;
+      localStorage.setItem("medchitra_request_id", currentRequestId);
+
+      document.getElementById("tracker-box").style.display = "block";
+      document.getElementById("req-id-pill").textContent = `Request #${req.request_id}`;
+
+      const fill = document.getElementById("progress-fill");
+      fill.style.width = `${req.progress_percent || 25}%`;
+      fill.className = "progress-fill";
+
+      const headlines = {
+        uploaded: "Uploaded — queued for pharmacist verification",
+        ai_parsed: "AI Pre-Scan complete — waiting for a pharmacist to accept",
+        under_review: "Pharmacist is verifying your medicines and dosing",
+        approved: "Approved by Verified Pharmacist — your schedule is ready!",
+        rejected: "Needs clearer prescription photo"
+      };
+      document.getElementById("status-headline").textContent = headlines[req.status] || req.status;
+
+      const s1 = document.getElementById("step-1");
+      const s2 = document.getElementById("step-2");
+      const s3 = document.getElementById("step-3");
+      const s4 = document.getElementById("step-4");
+      [s1, s2, s3, s4].forEach((el) => { el.className = "step-card"; });
+
+      if (req.status === "uploaded") {
+        s1.classList.add("done");
+        s2.classList.add("current");
+      } else if (req.status === "ai_parsed") {
+        s1.classList.add("done");
+        s2.classList.add("done");
+        s3.classList.add("current");
+      } else if (req.status === "under_review") {
+        s1.classList.add("done");
+        s2.classList.add("done");
+        s3.classList.add("current");
+      } else if (req.status === "approved") {
+        fill.classList.add("approved");
+        s1.classList.add("done");
+        s2.classList.add("done");
+        s3.classList.add("done");
+        s4.classList.add("done");
+      } else if (req.status === "rejected") {
+        fill.classList.add("rejected");
+        s1.classList.add("done");
+        s2.classList.add("done");
+        s3.classList.add("done");
+        s4.classList.add("rejected");
+      }
+
+      const rejBanner = document.getElementById("rejection-banner");
+      if (req.status === "rejected" && req.rejection_reason) {
+        rejBanner.style.display = "block";
+        rejBanner.textContent = `Pharmacist Note: ${req.rejection_reason}`;
+      } else {
+        rejBanner.style.display = "none";
+      }
+
+      const badgeCard = document.getElementById("pharm-badge-card");
+      if (req.pharmacist) {
+        badgeCard.classList.add("visible");
+        badgeCard.classList.toggle("reviewing", req.status === "under_review");
+        document.getElementById("pharm-badge-title").textContent =
+          req.status === "approved"
+            ? "✓ Approved by Licensed Pharmacist"
+            : req.status === "rejected"
+            ? "Reviewed by Licensed Pharmacist"
+            : "Currently Under Review By";
+        document.getElementById("pharm-name").textContent = req.pharmacist.name || "—";
+        document.getElementById("pharm-qual").textContent = req.pharmacist.qualification || "—";
+        document.getElementById("pharm-license").textContent = req.pharmacist.license_id || "—";
+        const timeStr = req.pharmacist.verified_at ? ` · ${req.pharmacist.verified_at.replace("T", " ")}` : "";
+        document.getElementById("pharm-clinic").textContent = `${req.pharmacist.pharmacy_name || "MedChitra"}${timeStr}`;
+        const notesEl = document.getElementById("pharm-notes");
+        notesEl.textContent = req.pharmacist.notes ? `Pharmacist Note: ${req.pharmacist.notes}` : "";
+      } else {
+        badgeCard.classList.remove("visible");
+      }
+
+      if (req.status === "approved" && req.plan) {
+        applyPlanBundle(req.plan);
+        connectPlanEvents(req.plan.plan_id);
+        document.getElementById("unlocked-actions").style.display = "block";
+        document.getElementById("pair-code-box").textContent = req.plan.plan_id;
+      } else if (req.status === "approved" && req.plan_id) {
+        loadPlanFromServer(req.plan_id);
+      } else {
+        document.getElementById("unlocked-actions").style.display = "none";
+      }
+    }
+
+    function applyPlanBundle(bundle) {
+      if (!bundle) return;
+      if (bundle.plan_id) {
+        currentPlanId = bundle.plan_id;
+        localStorage.setItem("medchitra_plan_id", currentPlanId);
+        setScheduleTabsEnabled(true);
+        document.getElementById("unlocked-actions").style.display = "block";
+        document.getElementById("pair-code-box").textContent = currentPlanId;
+      }
+      if (bundle.language) {
+        document.getElementById("lang-select").value = bundle.language;
+      }
+      if (bundle.items) currentItems = bundle.items;
+      if (bundle.zero_word_plan) currentZeroWordPlan = bundle.zero_word_plan;
+      if (bundle.slot_times) currentSlotTimes = bundle.slot_times;
+      if (bundle.adherence) currentAdherence = bundle.adherence;
+      if (bundle.schedule_state && bundle.schedule_state.active_slot) {
+        activeSlot = bundle.schedule_state.active_slot;
+        isAlarmRinging = Boolean(bundle.schedule_state.is_alarm_ringing);
+      }
+      localStorage.setItem("medchitra_cached_bundle", JSON.stringify(bundle));
+      renderZeroTextBoard();
+      renderClockView();
+      renderWatchView();
+    }
+
+    function connectRequestEvents(requestId) {
+      if (!requestId || !("EventSource" in window)) return;
+      if (requestEventSource) requestEventSource.close();
+      requestEventSource = new EventSource(`${API_BASE}/api/requests/${requestId}/events`);
+      requestEventSource.onopen = () => updateSyncBadge(`Tracking #${requestId}`, "live");
+      requestEventSource.onmessage = (evt) => {
+        try {
+          const msg = JSON.parse(evt.data);
+          if (msg.request) handleRequestUpdate(msg.request);
+        } catch (_) {}
+      };
+    }
+
+    function connectPlanEvents(planId) {
+      if (!planId || !("EventSource" in window)) return;
+      if (planEventSource) planEventSource.close();
+      planEventSource = new EventSource(`${API_BASE}/api/patient-plan/${planId}/events`);
+      planEventSource.onopen = () => updateSyncBadge(`Synced · ${planId}`, "live");
+      planEventSource.onmessage = (evt) => {
+        try {
+          const msg = JSON.parse(evt.data);
+          if (msg.type === "plan_updated" && msg.plan) {
+            applyPlanBundle(msg.plan);
+          } else if (msg.type === "dose_logged") {
+            if (msg.adherence) currentAdherence = msg.adherence;
+            if (msg.schedule_state) {
+              activeSlot = msg.schedule_state.active_slot || activeSlot;
+              isAlarmRinging = Boolean(msg.schedule_state.is_alarm_ringing);
+            }
+            renderZeroTextBoard();
+            renderClockView();
+            renderWatchView();
+          }
+        } catch (_) {}
+      };
+      planEventSource.onerror = () => {
+        updateSyncBadge(navigator.onLine ? "Reconnecting..." : "Offline Cache", "offline");
+      };
+    }
+
+    async function loadPlanFromServer(planId) {
+      try {
+        const res = await fetch(`${API_BASE}/api/patient-plan/${planId}`);
+        if (!res.ok) throw new Error("Plan not found");
+        const bundle = await res.json();
+        applyPlanBundle(bundle);
+        connectPlanEvents(planId);
+        return true;
+      } catch (_) {
+        const cached = localStorage.getItem("medchitra_cached_bundle");
+        if (cached) {
+          applyPlanBundle(JSON.parse(cached));
+          updateSyncBadge("Offline Cache", "offline");
+        }
+        return false;
+      }
+    }
+
+    async function loadRequestFromServer(requestId) {
+      try {
+        const res = await fetch(`${API_BASE}/api/requests/${requestId}`);
+        if (!res.ok) return false;
+        const data = await res.json();
+        handleRequestUpdate(data);
+        connectRequestEvents(requestId);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function registerCurrentDevice(mode) {
+      if (!currentPlanId) return;
+      const dtype = detectDeviceType(mode);
+      const dname = `${dtype.replace("_", " ")} (${window.innerWidth}px)`;
+      try {
+        await fetch(`${API_BASE}/api/device/pair/${currentPlanId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ device_name: dname, device_type: dtype })
+        });
+      } catch (_) {}
+    }
+
+    async function copyPairUrl(mode) {
+      const url = new URL(window.location.href);
+      if (currentPlanId) url.searchParams.set("plan", currentPlanId);
+      url.searchParams.set("mode", mode);
+      const link = url.toString();
+      try {
+        await navigator.clipboard.writeText(link);
+        document.getElementById("upload-msg").textContent = `Copied device link: ${link}`;
+      } catch (_) {
+        prompt("Copy this device link:", link);
+      }
+    }
+
+    function svgTime(slot, compact = false) {
+      const w = compact ? 44 : 76;
+      const h = compact ? 36 : 58;
+      if (slot === "morning") {
+        return `<svg width="${w}" height="${h}" viewBox="0 0 80 62">
+          <circle cx="40" cy="40" r="22" fill="#fbbf24" opacity="0.28"/>
+          <circle cx="40" cy="40" r="15" fill="#f97316"/>
+          <circle cx="40" cy="39" r="10" fill="#fbbf24"/>
+          <g stroke="#ea580c" stroke-width="3" stroke-linecap="round">
+            <line x1="40" y1="8" x2="40" y2="17"/>
+            <line x1="18" y1="18" x2="24" y2="24"/>
+            <line x1="62" y1="18" x2="56" y2="24"/>
+            <line x1="10" y1="38" x2="18" y2="38"/>
+            <line x1="62" y1="38" x2="70" y2="38"/>
+          </g>
+          <path d="M6 50 Q24 41 42 48 T74 49" fill="none" stroke="#9a3412" stroke-width="3" stroke-linecap="round"/>
+        </svg>`;
+      }
+      if (slot === "afternoon") {
+        return `<svg width="${w}" height="${h}" viewBox="0 0 80 62">
+          <circle cx="40" cy="31" r="22" fill="#fde047" opacity="0.35"/>
+          <circle cx="40" cy="31" r="15" fill="#f59e0b" stroke="#d97706" stroke-width="2"/>
+          <circle cx="38" cy="29" r="9" fill="#fef08a"/>
+          <g stroke="#d97706" stroke-width="3" stroke-linecap="round">
+            <line x1="40" y1="5" x2="40" y2="11"/>
+            <line x1="40" y1="51" x2="40" y2="57"/>
+            <line x1="14" y1="31" x2="20" y2="31"/>
+            <line x1="60" y1="31" x2="66" y2="31"/>
+            <line x1="21" y1="12" x2="26" y2="17"/>
+            <line x1="59" y1="12" x2="54" y2="17"/>
+            <line x1="21" y1="50" x2="26" y2="45"/>
+            <line x1="59" y1="50" x2="54" y2="45"/>
+          </g>
+        </svg>`;
+      }
+      if (slot === "evening") {
+        return `<svg width="${w}" height="${h}" viewBox="0 0 80 62">
+          <circle cx="40" cy="36" r="20" fill="#fb7185" opacity="0.28"/>
+          <circle cx="40" cy="36" r="14" fill="#f97316"/>
+          <circle cx="40" cy="35" r="8.5" fill="#fde047"/>
+          <path d="M8 44 H72" stroke="#f5d0fe" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="20" y1="50" x2="60" y2="50" stroke="#fdba74" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+          <line x1="28" y1="56" x2="52" y2="56" stroke="#c4b5fd" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+        </svg>`;
+      }
+      return `<svg width="${w}" height="${h}" viewBox="0 0 80 62">
+        <circle cx="18" cy="18" r="2.2" fill="#fde68a"/>
+        <circle cx="62" cy="15" r="2.5" fill="#fde68a"/>
+        <circle cx="66" cy="40" r="1.8" fill="#e0e7ff"/>
+        <circle cx="22" cy="44" r="1.6" fill="#e0e7ff"/>
+        <path d="M48 44 A17 17 0 0 1 32 14 A15 15 0 1 0 54 39 A17 17 0 0 1 48 44 Z" fill="#fde047"/>
+      </svg>`;
+    }
+
+    function svgFood(timing) {
+      if (timing === "before_food" || timing === "empty_stomach") {
+        return `<div class="food-badge before"><svg width="32" height="32" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="11" fill="#fff" stroke="#9a3412" stroke-width="2" stroke-dasharray="3 2.5"/>
+          <circle cx="18" cy="18" r="6" fill="none" stroke="#fdba74" stroke-width="1.5"/>
+          <line x1="7" y1="29" x2="29" y2="7" stroke="#ea580c" stroke-width="2.6" stroke-linecap="round"/>
+        </svg></div>`;
+      }
+      if (timing === "after_food" || timing === "with_food") {
+        return `<div class="food-badge after"><svg width="32" height="32" viewBox="0 0 36 36">
+          <path d="M12 8 Q14 5 12 3 M18 8 Q20 5 18 3 M24 8 Q26 5 24 3" fill="none" stroke="#16a34a" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M6 17 H30 A12 11 0 0 1 6 17 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+          <path d="M9 17 Q18 11 27 17" fill="#fef08a" stroke="#15803d" stroke-width="1.6"/>
+          <line x1="9" y1="30" x2="27" y2="30" stroke="#15803d" stroke-width="2.2" stroke-linecap="round"/>
+        </svg></div>`;
+      }
+      return `<div class="food-badge any"><svg width="32" height="32" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="10.5" fill="#fff" stroke="#64748b" stroke-width="2.2"/>
+        <polyline points="18,12 18,18 23,20" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg></div>`;
+    }
+
+    function svgSinglePill(color, shape, form = "tablet") {
+      const fill = COLOR_MAP[color] || "#94a3b8";
+      const stroke = "#1e293b";
+      if (form === "syrup") {
+        return `<svg width="26" height="34" viewBox="0 0 26 34">
+          <rect x="9" y="2" width="8" height="5" rx="1.5" fill="#475569" stroke="${stroke}" stroke-width="1.6"/>
+          <rect x="5" y="7" width="16" height="24" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+          <rect x="8" y="13" width="10" height="9" rx="2" fill="#ffffff" opacity="0.75"/>
+          <path d="M13 15 V20 M10.5 17.5 H15.5" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`;
+      }
+      if (form === "drops") {
+        return `<svg width="24" height="34" viewBox="0 0 24 34">
+          <path d="M9 4 H15 L14 14 H10 Z" fill="#475569" stroke="${stroke}" stroke-width="1.6"/>
+          <path d="M12 18 C12 18 18 24 18 27.5 A6 6 0 0 1 6 27.5 C6 24 12 18 12 18 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+          <circle cx="10" cy="27" r="1.5" fill="#fff" opacity="0.75"/>
+        </svg>`;
+      }
+      if (form === "inhaler") {
+        return `<svg width="30" height="30" viewBox="0 0 30 30">
+          <path d="M9 4 H18 V18 H26 V25 H9 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+          <rect x="11" y="2" width="5" height="4" fill="#cbd5e1" stroke="${stroke}" stroke-width="1.4"/>
+        </svg>`;
+      }
+      if (form === "injection") {
+        return `<svg width="34" height="22" viewBox="0 0 34 22">
+          <rect x="8" y="6" width="16" height="10" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+          <line x1="2" y1="11" x2="8" y2="11" stroke="${stroke}" stroke-width="2"/>
+          <line x1="2" y1="7" x2="2" y2="15" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+          <line x1="24" y1="11" x2="32" y2="11" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`;
+      }
+      if (shape === "capsule" || form === "capsule") {
+        return `<svg width="40" height="24" viewBox="0 0 40 24">
+          <rect x="3" y="4" width="34" height="16" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+          <path d="M20 4 H29 A8 8 0 0 1 29 20 H20 Z" fill="#ffffff" opacity="0.55"/>
+          <line x1="20" y1="4" x2="20" y2="20" stroke="${stroke}" stroke-width="2"/>
+          <line x1="9" y1="8.5" x2="17" y2="8.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+        </svg>`;
+      }
+      if (shape === "oval") {
+        return `<svg width="36" height="24" viewBox="0 0 36 24">
+          <ellipse cx="18" cy="12" rx="15" ry="9" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+          <line x1="18" y1="4" x2="18" y2="20" stroke="${stroke}" stroke-width="1.4" opacity="0.45"/>
+          <path d="M10 8 Q18 5.5 26 8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+        </svg>`;
+      }
+      return `<svg width="26" height="26" viewBox="0 0 26 26">
+        <circle cx="13" cy="13" r="10" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+        <line x1="6" y1="13" x2="20" y2="13" stroke="${stroke}" stroke-width="1.4" opacity="0.45"/>
+        <path d="M8.5 8 A6 6 0 0 1 17 7.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+      </svg>`;
+    }
+
+    function svgRestSlot() {
+      return `<div class="rest-slot-icon"><svg width="42" height="42" viewBox="0 0 42 42">
+        <circle cx="21" cy="21" r="15" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="4 3"/>
+        <line x1="14" y1="21" x2="28" y2="21" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+      </svg></div>`;
+    }
+
+    function svgSpeaker() {
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,9 10,9 16,4 16,20 10,15 5,15"/><path d="M19,8.5 A5,5 0 0 1 19,15.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+    }
+
+    function svgCheck() {
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    }
+
+    function svgSnooze() {
+      return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/></svg>`;
+    }
+
+    function buildCuePhrase(slot, count, foodTiming) {
+      const lang = document.getElementById("lang-select").value;
+      const hiSlot = { morning: "सुबह", afternoon: "दोपहर", evening: "शाम", night: "रात" }[slot] || slot;
+      const taSlot = { morning: "காலை", afternoon: "மதியம்", evening: "மாலை", night: "இரவு" }[slot] || slot;
+      const phrases = {
+        en: `${slot}: take ${count} ${count === 1 ? "dose" : "doses"}, ${foodTiming.replace("_", " ")}`,
+        hi: `${hiSlot}: ${foodTiming === "before_food" ? "खाने से पहले" : "खाने के बाद"} दवा लें`,
+        ta: `${taSlot}: ${foodTiming === "before_food" ? "சாப்பிடுவதற்கு முன்" : "சாப்பிட்ட பிறகு"} மருந்து எடுத்துக்கொள்ளுங்கள்`
+      };
+      return phrases[lang] || phrases.en;
+    }
+
+    async function speakCue(slot, count, foodTiming) {
+      if (currentPlanId) {
+        try {
+          const res = await fetch(`${API_BASE}/api/device/voice-cue/${currentPlanId}/${slot}`);
+          if (res.ok) {
+            const blob = await res.blob();
+            const audio = new Audio(URL.createObjectURL(blob));
+            audio.play();
+            return;
+          }
+        } catch (_) {}
+      }
+      const lang = document.getElementById("lang-select").value;
+      const text = buildCuePhrase(slot, count, foodTiming);
+      if ("speechSynthesis" in window) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang === "hi" ? "hi-IN" : lang === "ta" ? "ta-IN" : "en-IN";
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      }
+    }
+
+    async function logDose(slot, status, mode) {
+      isAlarmRinging = false;
+      currentAdherence[slot] = { status, device_type: detectDeviceType(mode) };
+      renderZeroTextBoard();
+      renderClockView();
+      renderWatchView();
+      if (!currentPlanId) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/patient-plan/${currentPlanId}/dose`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slot,
+            status,
+            device_type: detectDeviceType(mode),
+            snooze_minutes: 15
+          })
+        });
+        if (res.ok) {
+          const bundle = await res.json();
+          if (bundle.adherence) currentAdherence = bundle.adherence;
+        }
+      } catch (_) {}
+    }
+
+    function highlightSlot(slot) {
+      activeSlot = slot;
+      updateAmbientBackdrop();
+      renderSlotSwitcher();
+      document.querySelectorAll(".slot-card").forEach((c) => c.classList.remove("active-slot"));
+      const target = document.getElementById(`slot-${slot}`);
+      if (target) target.classList.add("active-slot");
+    }
+
+    function renderSlotSwitcher() {
+      const wrap = document.getElementById("slot-switcher");
+      if (!wrap) return;
+      wrap.innerHTML = "";
+      SLOTS.forEach((s, idx) => {
+        const status = (currentAdherence[s.key] && currentAdherence[s.key].status) || "pending";
+        const btn = document.createElement("button");
+        btn.className = "slot-pill-btn" + (s.key === activeSlot ? " active" : "") + (status === "taken" ? " done" : "");
+        btn.setAttribute("aria-label", s.key);
+        btn.onclick = () => highlightSlot(s.key);
+        btn.innerHTML = status === "taken" ? svgCheck() : svgTime(s.key, true);
+        wrap.appendChild(btn);
+
+        if (idx < SLOTS.length - 1) {
+          const line = document.createElement("div");
+          line.className = "slot-connector" + (status === "taken" ? " done" : "");
+          wrap.appendChild(line);
+        }
+      });
+    }
+
+    function getSlotSummary(slotKey) {
+      if (currentZeroWordPlan && currentZeroWordPlan.slots && currentZeroWordPlan.slots[slotKey]) {
+        const groups = currentZeroWordPlan.slots[slotKey].groups || [];
+        let totalCount = 0;
+        let primaryFood = "any_time";
+        const pillNodes = groups.map((g) => {
+          const pills = g.pills || [];
+          totalCount += pills.length;
+          primaryFood = g.food_icon || "any_time";
+          return {
+            item: {
+              food_timing: g.food_icon || "any_time",
+              dosage_form: g.form_icon || "tablet",
+              pill_color: pills[0] ? pills[0].color : "white",
+              pill_shape: pills[0] ? pills[0].shape : "other"
+            },
+            cnt: pills.length,
+            pills
+          };
+        });
+        return { totalCount, primaryFood, pillNodes };
+      }
+
+      const field = SLOTS.find((s) => s.key === slotKey).field;
+      let totalCount = 0;
+      let primaryFood = "any_time";
+      const pillNodes = [];
+      currentItems.forEach((item) => {
+        const cnt = item[field] || 0;
+        if (cnt > 0) {
+          totalCount += cnt;
+          primaryFood = item.food_timing;
+          pillNodes.push({ item, cnt, pills: null });
+        }
+      });
+      return { totalCount, primaryFood, pillNodes };
+    }
+
+    function buildPillGroup(slotKey, pillNodes) {
+      const group = document.createElement("div");
+      group.className = "pill-group";
+      if (!pillNodes.length) {
+        group.innerHTML = svgRestSlot();
+        return group;
+      }
+      pillNodes.forEach(({ item, cnt, pills }) => {
+        const pillBox = document.createElement("div");
+        pillBox.className = "pill-item";
+        pillBox.onclick = () => speakCue(slotKey, cnt, item.food_timing);
+        const form = item.dosage_form || "tablet";
+        let trayHtml = "";
+        if (Array.isArray(pills)) {
+          pills.forEach((p) => {
+            trayHtml += svgSinglePill(p.color, p.shape, form);
+          });
+        } else {
+          for (let k = 0; k < cnt; k++) {
+            trayHtml += svgSinglePill(item.pill_color, item.pill_shape, form);
+          }
+        }
+        pillBox.innerHTML = `${svgFood(item.food_timing)}<div class="pills-tray">${trayHtml}</div>`;
+        group.appendChild(pillBox);
+      });
+      return group;
+    }
+
+    function renderZeroTextBoard() {
+      renderSlotSwitcher();
+      const board = document.getElementById("zero-text-board");
+      board.innerHTML = "";
+      SLOTS.forEach((s) => {
+        const { totalCount, primaryFood, pillNodes } = getSlotSummary(s.key);
+        const status = (currentAdherence[s.key] && currentAdherence[s.key].status) || "pending";
+        const card = document.createElement("div");
+        card.className = "slot-card";
+        if (s.key === activeSlot) card.classList.add("active-slot");
+        if (status === "taken") card.classList.add("taken-slot");
+        card.id = `slot-${s.key}`;
+
+        const banner = document.createElement("div");
+        banner.className = `slot-banner ${s.key}`;
+        banner.innerHTML = svgTime(s.key);
+        if (status === "taken") {
+          const badge = document.createElement("div");
+          badge.className = "taken-corner";
+          badge.innerHTML = svgCheck();
+          banner.appendChild(badge);
+        }
+        card.appendChild(banner);
+
+        const body = document.createElement("div");
+        body.className = "slot-body";
+        body.appendChild(buildPillGroup(s.key, pillNodes));
+
+        const actions = document.createElement("div");
+        actions.className = "slot-actions";
+
+        const audioBtn = document.createElement("button");
+        audioBtn.className = "icon-btn";
+        audioBtn.setAttribute("aria-label", "Play voice cue");
+        audioBtn.onclick = () => speakCue(s.key, totalCount, primaryFood);
+        audioBtn.innerHTML = svgSpeaker();
+        actions.appendChild(audioBtn);
+
+        const takeBtn = document.createElement("button");
+        takeBtn.className = "icon-btn take-btn" + (status === "taken" ? " done" : "");
+        takeBtn.setAttribute("aria-label", "Mark dose taken");
+        takeBtn.onclick = () => logDose(s.key, "taken", "patient");
+        takeBtn.innerHTML = svgCheck();
+        actions.appendChild(takeBtn);
+
+        body.appendChild(actions);
+        card.appendChild(body);
+        board.appendChild(card);
+      });
+    }
+
+    function renderCompactDeviceCard(containerEl, mode) {
+      const { totalCount, primaryFood, pillNodes } = getSlotSummary(activeSlot);
+      const status = (currentAdherence[activeSlot] && currentAdherence[activeSlot].status) || "pending";
+      containerEl.innerHTML = "";
+
+      const banner = document.createElement("div");
+      banner.className = `slot-banner ${activeSlot}`;
+      banner.innerHTML = svgTime(activeSlot, mode === "watch");
+      if (status === "taken") {
+        const badge = document.createElement("div");
+        badge.className = "taken-corner";
+        badge.innerHTML = svgCheck();
+        banner.appendChild(badge);
+      }
+      containerEl.appendChild(banner);
+
+      const body = document.createElement("div");
+      body.className = "slot-body";
+      body.appendChild(buildPillGroup(activeSlot, pillNodes));
+
+      const actions = document.createElement("div");
+      actions.className = "slot-actions";
+
+      const audioBtn = document.createElement("button");
+      audioBtn.className = "icon-btn";
+      audioBtn.onclick = () => speakCue(activeSlot, totalCount, primaryFood);
+      audioBtn.innerHTML = svgSpeaker();
+      actions.appendChild(audioBtn);
+
+      const takeBtn = document.createElement("button");
+      takeBtn.className = "icon-btn take-btn" + (status === "taken" ? " done" : "");
+      takeBtn.onclick = () => logDose(activeSlot, "taken", mode);
+      takeBtn.innerHTML = svgCheck();
+      actions.appendChild(takeBtn);
+
+      const snoozeBtn = document.createElement("button");
+      snoozeBtn.className = "icon-btn snooze-btn";
+      snoozeBtn.onclick = () => logDose(activeSlot, "snoozed", mode);
+      snoozeBtn.innerHTML = svgSnooze();
+      actions.appendChild(snoozeBtn);
+
+      body.appendChild(actions);
+      containerEl.appendChild(body);
+    }
+
+    function renderClockView() {
+      updateAmbientBackdrop();
+      document.getElementById("clock-stage").classList.toggle("ringing", isAlarmRinging);
+      renderCompactDeviceCard(document.getElementById("clock-card"), "clock");
+    }
+
+    function renderWatchView() {
+      updateAmbientBackdrop();
+      document.getElementById("watch-shell").classList.toggle("ringing", isAlarmRinging);
+      renderCompactDeviceCard(document.getElementById("watch-card"), "watch");
+    }
+
+    function cycleClockSlot(delta) {
+      const idx = SLOTS.findIndex((s) => s.key === activeSlot);
+      activeSlot = SLOTS[(idx + delta + SLOTS.length) % SLOTS.length].key;
+      updateAmbientBackdrop();
+      renderClockView();
+      renderWatchView();
+    }
+
+    function playChime() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      try {
+        const ctx = new AudioCtx();
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.38);
+        });
+      } catch (_) {}
+    }
+
+    function triggerAlarmDemo() {
+      isAlarmRinging = true;
+      renderClockView();
+      renderWatchView();
+      playChime();
+      const { totalCount, primaryFood } = getSlotSummary(activeSlot);
+      speakCue(activeSlot, totalCount, primaryFood);
+    }
+
+    function tickClock() {
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      document.getElementById("clock-digits").textContent = hhmm;
+      document.getElementById("watch-time").textContent = hhmm;
+
+      if (hhmm !== lastAlarmMinute && currentPlanId) {
+        lastAlarmMinute = hhmm;
+        SLOTS.forEach((s) => {
+          const scheduled = currentSlotTimes[s.key];
+          const status = (currentAdherence[s.key] && currentAdherence[s.key].status) || "pending";
+          const { totalCount } = getSlotSummary(s.key);
+          if (scheduled === hhmm && totalCount > 0 && status === "pending") {
+            activeSlot = s.key;
+            triggerAlarmDemo();
+          }
+        });
+      }
+    }
+
+    function triggerInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt = null;
+      document.getElementById("install-btn").style.display = "none";
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("install-btn").style.display = "inline-block";
+    });
+
+    window.addEventListener("online", () => {
+      if (currentRequestId) loadRequestFromServer(currentRequestId);
+      if (currentPlanId) loadPlanFromServer(currentPlanId);
+    });
+    window.addEventListener("offline", () => updateSyncBadge("Offline Cache", "offline"));
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    async function bootstrap() {
+      setScheduleTabsEnabled(Boolean(currentPlanId));
+      tickClock();
+      setInterval(tickClock, 1000);
+
+      const params = new URLSearchParams(window.location.search);
+      const urlPlan = params.get("plan");
+      const urlReq = params.get("request");
+      const urlMode = params.get("mode");
+
+      if (urlPlan) {
+        currentPlanId = urlPlan;
+        localStorage.setItem("medchitra_plan_id", urlPlan);
+        await loadPlanFromServer(urlPlan);
+      } else if (urlReq) {
+        await loadRequestFromServer(urlReq);
+      } else if (currentRequestId) {
+        await loadRequestFromServer(currentRequestId);
+      } else if (currentPlanId) {
+        await loadPlanFromServer(currentPlanId);
+      }
+
+      if (urlMode && ["patient", "clock", "watch"].includes(urlMode) && currentPlanId) {
+        switchTab(urlMode);
+      }
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>

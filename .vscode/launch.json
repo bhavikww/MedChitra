@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "MedChitra: Launch Patient App in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:8000",
+      "webRoot": "${workspaceFolder}/frontend",
+      "userDataDir": "/tmp/medchitra-chrome-patient",
+      "preLaunchTask": "MedChitra: Ensure Server (Patient)"
+    },
+    {
+      "name": "MedChitra: Launch Pharmacist Portal in Chrome",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:8000/pharmacist.html",
+      "webRoot": "${workspaceFolder}/frontend",
+      "userDataDir": "/tmp/medchitra-chrome-pharmacist",
+      "preLaunchTask": "MedChitra: Ensure Server (Pharmacist)"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "MedChitra: Launch Both (Patient + Pharmacist)",
+      "configurations": [
+        "MedChitra: Launch Patient App in Chrome",
+        "MedChitra: Launch Pharmacist Portal in Chrome"
+      ],
+      "stopAll": false
+    }
+  ]
+}

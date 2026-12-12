@@ -1,0 +1,115 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "MedChitra: Install Dependencies",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/pip install -r ${workspaceFolder}/backend/requirements.txt",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedChitra: Run Tests",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/test_medchitra.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedChitra: Validate & Split Dataset",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/validate_and_split.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedChitra: Import Kaggle Datasets",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/import_kaggle_datasets.py --samples 3",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedChitra: Run Multi-Style OCR Benchmark",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/train_and_eval_ocr.py --export-training",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedChitra: Start Server",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/ensure_server.py",
+      "isBackground": true,
+      "problemMatcher": [
+        {
+          "owner": "uvicorn",
+          "pattern": [
+            {
+              "regexp": "^.*$",
+              "file": 1,
+              "location": 2,
+              "message": 3
+            }
+          ],
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "Started (reloader|server) process",
+            "endsPattern": "Uvicorn running on"
+          }
+        }
+      ]
+    },
+    {
+      "label": "MedChitra: Ensure Server (Patient)",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/ensure_server.py",
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "silent"
+      },
+      "problemMatcher": [
+        {
+          "owner": "uvicorn",
+          "pattern": [
+            {
+              "regexp": "^.*$",
+              "file": 1,
+              "location": 2,
+              "message": 3
+            }
+          ],
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "Started (reloader|server) process",
+            "endsPattern": "Uvicorn running on"
+          }
+        }
+      ]
+    },
+    {
+      "label": "MedChitra: Ensure Server (Pharmacist)",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/ensure_server.py",
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "silent"
+      },
+      "problemMatcher": [
+        {
+          "owner": "uvicorn",
+          "pattern": [
+            {
+              "regexp": "^.*$",
+              "file": 1,
+              "location": 2,
+              "message": 3
+            }
+          ],
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": "Started (reloader|server) process",
+            "endsPattern": "Uvicorn running on"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+# Environment variables & API secrets (keep .env.example templates only)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Credentials, keys & certificates
+kaggle.json
+*credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Local databases & patient/prescription data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backend/*.db
+backend/datasets/*.jsonl
+backend/datasets/*.csv
+backend/datasets/*.zip
+backend/datasets/kaggle_raw/
+backend/datasets/kaggle_test_cases/
+
+# Python virtual environments, caches & logs
+venv/
+.venv/
+backend/venv/
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.log
+
+# OS & editor temporary files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp

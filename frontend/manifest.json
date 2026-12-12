@@ -1,0 +1,36 @@
+{
+  "name": "MedChitra — Zero-Text Medication Guide",
+  "short_name": "MedChitra",
+  "description": "Pharmacist-verified zero-text visual and voice medication schedule across phones, tablets, laptops, watches, and smart alarm clocks.",
+  "start_url": "/?mode=patient",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#f04e23",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Patient Plan (0 Words)",
+      "short_name": "Patient",
+      "url": "/?mode=patient"
+    },
+    {
+      "name": "Smart Alarm Clock",
+      "short_name": "Clock",
+      "url": "/?mode=clock"
+    },
+    {
+      "name": "Watch Companion",
+      "short_name": "Watch",
+      "url": "/?mode=watch"
+    }
+  ]
+}
