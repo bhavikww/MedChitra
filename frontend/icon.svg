@@ -1,10 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#121212" />
-  <circle cx="256" cy="214" r="96" fill="#f04e23" />
-  <line x1="256" y1="64" x2="256" y2="104" stroke="#f04e23" stroke-width="24" stroke-linecap="round" />
-  <line x1="146" y1="108" x2="174" y2="136" stroke="#f04e23" stroke-width="24" stroke-linecap="round" />
-  <line x1="366" y1="108" x2="338" y2="136" stroke="#f04e23" stroke-width="24" stroke-linecap="round" />
-  <rect x="116" y="290" width="280" height="116" rx="58" fill="#f4f3ef" stroke="#181818" stroke-width="14" />
-  <rect x="256" y="290" width="140" height="116" rx="58" fill="#facc15" />
-  <line x1="256" y1="290" x2="256" y2="406" stroke="#181818" stroke-width="14" />
+  <defs>
+    <radialGradient id="bg-grad" cx="50%" cy="48%" r="62%">
+      <stop offset="0%" stop-color="#112246" />
+      <stop offset="60%" stop-color="#0a162e" />
+      <stop offset="100%" stop-color="#060d1c" />
+    </radialGradient>
+    <linearGradient id="cyan-grad" x1="12%" y1="12%" x2="88%" y2="88%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#2dd4bf" />
+      <stop offset="100%" stop-color="#67e8f9" />
+    </linearGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg-grad)" />
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#1e3a5f" stroke-width="2" opacity="0.55" />
+  <circle cx="256" cy="256" r="158" fill="none" stroke="#164e63" stroke-width="1.5" opacity="0.45" />
+  <g filter="url(#glow)" fill="none" stroke="url(#cyan-grad)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Flowing calligraphic M -->
+    <path d="M98 316 C78 318, 72 284, 96 266 C122 246, 146 212, 166 154 C178 122, 198 126, 190 176 L172 286 C192 222, 232 164, 276 132 C292 122, 304 132, 294 162 L248 290" stroke-width="22" />
+    <!-- Calligraphic C + Infinity Flourish -->
+    <path d="M388 184 C404 148, 366 128, 326 158 C272 198, 250 282, 296 312 C336 338, 396 300, 428 264" stroke-width="22" />
+    <path d="M248 290 C238 346, 206 378, 174 374 C150 370, 150 342, 182 340 C228 338, 282 376, 324 372 C350 370, 352 342, 318 338 C286 334, 256 352, 230 368" stroke-width="13" />
+    <!-- Integrated Medical Cross -->
+    <path d="M266 206 L256 286 M220 248 Q260 242 302 244" stroke-width="16" />
+  </g>
 </svg>

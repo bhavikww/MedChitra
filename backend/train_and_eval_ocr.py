@@ -324,11 +324,11 @@ def run_benchmark(
     try:
         for case in cases:
             if local_only:
-                raw_lines = services.extract_lines_with_macos_vision(case["image_bytes"])
+                raw_lines, cv_engine = services.extract_lines_with_local_cv(case["image_bytes"])
                 lines = services.filter_and_group_rx_lines(raw_lines)
                 items = [services.parse_line_with_rules(l) for l in lines]
                 items, _ = services.enrich_pill_appearance_via_web(items)
-                engine = "macos_vision+rules"
+                engine = f"{cv_engine}+rules"
             else:
                 lines, items, engine, _ = services.extract_and_cross_verify(
                     case["image_bytes"], "image/png"

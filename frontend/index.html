@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#f04e23" />
+  <meta name="theme-color" content="#081124" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>MedChitra · Patient App</title>
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/assets/medchitra-icon-192.png" type="image/png" sizes="192x192" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/assets/medchitra-icon-180.png" />
   <style>
     :root {
       --bg: #121212;
@@ -52,8 +53,38 @@
       background: rgba(20, 20, 22, 0.85); backdrop-filter: blur(12px);
     }
     .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: 10px; object-fit: cover;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
+    }
     .brand { font-weight: 800; font-size: 20px; letter-spacing: 0.4px; }
-    .brand span { color: var(--accent); }
+    .brand span { color: #2dd4bf; }
+    .hero-brand-card {
+      position: relative; border-radius: 16px; overflow: hidden; margin-bottom: 18px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: #081124; min-height: 148px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 20px 24px;
+      box-shadow: 0 16px 36px rgba(4, 10, 24, 0.55);
+    }
+    .hero-brand-bg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.52; pointer-events: none;
+    }
+    .hero-brand-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, rgba(8, 17, 36, 0.92) 0%, rgba(8, 17, 36, 0.55) 60%, rgba(8, 17, 36, 0.3) 100%);
+      pointer-events: none;
+    }
+    .hero-brand-content { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; }
+    .hero-app-icon {
+      width: 68px; height: 68px; border-radius: 18px; flex-shrink: 0;
+      border: 1.5px solid rgba(103, 232, 249, 0.45);
+      box-shadow: 0 10px 28px rgba(34, 211, 238, 0.3);
+    }
+    .hero-title { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; color: #f8fafc; }
+    .hero-title span { color: #2dd4bf; }
+    .hero-sub { font-size: 13px; color: #bae6fd; margin-top: 4px; max-width: 560px; }
     .sync-pill {
       font-size: 11px; padding: 3px 9px; border-radius: 999px;
       background: #252525; color: var(--muted); border: 1px solid #333;
@@ -332,6 +363,7 @@
   <div id="ambient-backdrop"><div id="ambient-backdrop-img"></div></div>
   <header>
     <div class="brand-wrap">
+      <img src="/assets/medchitra-icon-192.png" alt="MedChitra" class="brand-logo" />
       <div class="brand">Med<span>Chitra</span></div>
       <span id="sync-badge" class="sync-pill">Patient App</span>
     </div>
@@ -347,6 +379,17 @@
   <div class="container">
     <!-- 1. CUSTOMER UPLOAD & LIVE VERIFICATION TRACKER -->
     <div id="panel-upload" class="panel active">
+      <div class="hero-brand-card">
+        <img src="/assets/medchitra-brand-card.png" alt="" class="hero-brand-bg" />
+        <div class="hero-brand-overlay"></div>
+        <div class="hero-brand-content">
+          <img src="/assets/medchitra-icon-512.png" alt="MedChitra Icon" class="hero-app-icon" />
+          <div>
+            <div class="hero-title">Med<span>Chitra</span> · Zero-Text Medication Care</div>
+            <div class="hero-sub">Pharmacist-verified prescriptions translated into visual pill cards &amp; multilingual voice alerts (English · हिन्दी · தமிழ்) across phones, watches, and bedside clocks.</div>
+          </div>
+        </div>
+      </div>
       <div class="box">
         <h3>1. Upload Your Prescription</h3>
         <div class="muted">
@@ -354,8 +397,8 @@
         </div>
         <div class="upload-grid">
           <label class="field-label">
-            Prescription Photo (JPG / PNG)
-            <input type="file" id="rx-file" accept="image/*" />
+            Prescription Photo(s) (JPG / PNG — multi-frame supported)
+            <input type="file" id="rx-file" accept="image/*" multiple />
           </label>
           <label class="field-label">
             Preferred Voice Language
@@ -366,14 +409,32 @@
             </select>
           </label>
         </div>
-        <div style="margin-top: 12px;">
+        <div style="margin-top: 12px; display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
           <label class="field-label">
             Optional Note for Pharmacist (e.g., preferred alarm times or patient age)
             <input type="text" id="patient-note" placeholder="Optional note for the verifying pharmacist..." />
           </label>
+          <label class="field-label">
+            Optional Caregiver PIN (4-12 chars)
+            <input type="password" id="caregiver-pin" placeholder="Optional privacy PIN" maxlength="12" />
+          </label>
+        </div>
+        <div style="margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #14171a; border: 1px solid #2b323b; font-size: 12.5px; color: #cbd5e1; display: flex; flex-direction: column; gap: 6px;">
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="consent-checkbox" style="width:auto; margin-top:3px;" />
+            <span>
+              <strong>DPDP / HIPAA Informed Consent:</strong> I consent to MedChitra encrypting and processing this prescription for licensed pharmacist verification (Non-SaMD Clinical Decision Support &amp; Adherence Aid; pre-approval images auto-expire in 12h, 15m post-approval).
+            </span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; color:#94a3b8;">
+            <input type="checkbox" id="cloud-ai-consent" style="width:auto; margin-top:3px;" />
+            <span>
+              Allow PII-redacted encrypted Cloud AI cross-check (leave unchecked for <strong>100% Offline Local-Only AI</strong>).
+            </span>
+          </label>
         </div>
         <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
-          <button class="btn" onclick="uploadPrescription()">Upload Prescription</button>
+          <button id="upload-rx-btn" class="btn" onclick="uploadPrescription()">Upload Prescription</button>
           <button class="btn secondary" onclick="submitSampleRequest()">Send Sample Prescription (Demo)</button>
         </div>
         <div id="upload-msg" class="muted" style="margin-top: 10px;"></div>
@@ -444,7 +505,20 @@
             <button class="btn secondary" onclick="switchTab('clock')">Open Smart Clock</button>
             <button class="btn secondary" onclick="switchTab('watch')">Open Watch</button>
             <button class="btn small secondary" onclick="copyPairUrl('patient')">Copy Link</button>
+            <button class="btn small secondary" onclick="downloadCalendarIcs()">Calendar Alarms (.ics)</button>
+            <button class="btn small secondary" onclick="openPatientStickers()">Strip Stickers (.svg)</button>
             <button class="btn small secondary" onclick="window.print()">Print Card</button>
+            <button class="btn small danger" onclick="eraseMyPlanData()">Delete My Data (DPDP)</button>
+          </div>
+          <div style="margin-top: 12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <button class="btn small secondary" onclick="enableBrowserPush()">🔔 Enable Push Alerts</button>
+            <input id="rem-phone" type="tel" placeholder="+91 9876543210 (WhatsApp / IVR)" style="max-width:220px; padding:7px 10px; border-radius:8px; border:1px solid #374151; background:#111827; color:#f9fafb; font-size:13px;" />
+            <select id="rem-channel" style="padding:7px 10px; border-radius:8px; border:1px solid #374151; background:#111827; color:#f9fafb; font-size:13px;">
+              <option value="whatsapp">WhatsApp Voice Note</option>
+              <option value="ivr">IVR Phone Call</option>
+            </select>
+            <button class="btn small secondary" onclick="savePhoneReminderOptIn()">Save Phone Alert</button>
+            <span id="rem-optin-msg" class="muted" style="font-size:12px;"></span>
           </div>
         </div>
       </div>
@@ -508,7 +582,24 @@
     };
 
     let currentRequestId = localStorage.getItem("medchitra_request_id") || null;
+    let currentRequestToken = localStorage.getItem("medchitra_request_token") || null;
     let currentPlanId = localStorage.getItem("medchitra_plan_id") || null;
+    let currentPlanToken = localStorage.getItem("medchitra_plan_token") || null;
+
+    function patientHeaders(kind = "plan", extra = {}) {
+      const tok = kind === "request" ? currentRequestToken : currentPlanToken;
+      return tok ? { ...extra, "X-Patient-Token": tok } : { ...extra };
+    }
+
+    function checkPrivacyConsentInput() {
+      const consentEl = document.getElementById("consent-checkbox");
+      if (consentEl && !consentEl.checked) {
+        document.getElementById("upload-msg").textContent = "Please accept the DPDP / HIPAA Informed Consent box first.";
+        consentEl.focus();
+        return false;
+      }
+      return true;
+    }
     let currentItems = [];
     let currentZeroWordPlan = null;
     let currentSlotTimes = { morning: "08:00", afternoon: "13:00", evening: "18:00", night: "21:00" };
@@ -577,39 +668,87 @@
     }
 
     async function uploadPrescription() {
+      if (!checkPrivacyConsentInput()) return;
       const fileInput = document.getElementById("rx-file");
       if (!fileInput.files.length) {
         alert("Choose a prescription image first.");
         return;
       }
+      const btn = document.getElementById("upload-rx-btn");
+      if (btn) btn.disabled = true;
+
+      try {
+        // Fast (<100ms) Laplacian blur & resolution pre-flight check
+        const qfd = new FormData();
+        qfd.append("file", fileInput.files[0]);
+        const qRes = await fetch(`${API_BASE}/api/requests/check-quality`, { method: "POST", body: qfd });
+        if (qRes.ok) {
+          const qc = await qRes.json();
+          if (!qc.readable) {
+            const proceed = confirm(
+              `Photo quality warning (${(qc.issues || []).join(" ")}). Upload anyway?`
+            );
+            if (!proceed) {
+              document.getElementById("upload-msg").textContent = "Retake a brighter, sharper photo and try again.";
+              return;
+            }
+          }
+        }
+      } catch (_) {}
+
       const fd = new FormData();
       fd.append("file", fileInput.files[0]);
+      for (let i = 1; i < Math.min(fileInput.files.length, 4); i++) {
+        fd.append("frames", fileInput.files[i]);
+      }
       fd.append("language", document.getElementById("lang-select").value);
+      const tz = (Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || "Asia/Kolkata";
+      fd.append("timezone", tz);
       const note = document.getElementById("patient-note").value.trim();
       if (note) fd.append("patient_note", note);
+      fd.append("consent_accepted", "true");
+      const cloudConsent = Boolean(document.getElementById("cloud-ai-consent") && document.getElementById("cloud-ai-consent").checked);
+      fd.append("cloud_ai_consent", cloudConsent ? "true" : "false");
+      const pinVal = (document.getElementById("caregiver-pin") && document.getElementById("caregiver-pin").value.trim()) || "";
+      if (pinVal) fd.append("pin", pinVal);
 
-      document.getElementById("upload-msg").textContent = "Uploading prescription to MedChitra verification queue...";
+      document.getElementById("upload-msg").textContent = cloudConsent
+        ? "Redacting header PII, encrypting & running dual-path AI scan..."
+        : "Encrypting & running 100% Offline Local-Only AI scan...";
       try {
         const res = await fetch(`${API_BASE}/api/requests/upload`, { method: "POST", body: fd });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Upload failed");
         handleRequestUpdate(data);
         connectRequestEvents(data.request_id);
-        document.getElementById("upload-msg").textContent = "Prescription uploaded! Waiting for pharmacist verification.";
+        document.getElementById("upload-msg").textContent = "Prescription uploaded securely! Waiting for pharmacist verification.";
       } catch (err) {
         document.getElementById("upload-msg").textContent = "Upload error: " + err.message;
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
     async function submitSampleRequest() {
+      if (!checkPrivacyConsentInput()) return;
       const lang = document.getElementById("lang-select").value;
       const note = document.getElementById("patient-note").value.trim();
+      const tz = (Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || "Asia/Kolkata";
+      const cloudConsent = Boolean(document.getElementById("cloud-ai-consent") && document.getElementById("cloud-ai-consent").checked);
+      const pinVal = (document.getElementById("caregiver-pin") && document.getElementById("caregiver-pin").value.trim()) || "";
       document.getElementById("upload-msg").textContent = "Sending sample prescription to verification queue...";
       try {
         const res = await fetch(`${API_BASE}/api/requests/sample`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ language: lang, patient_note: note || null })
+          body: JSON.stringify({
+            language: lang,
+            timezone: tz,
+            patient_note: note || null,
+            consent_accepted: true,
+            cloud_ai_consent: cloudConsent,
+            pin: pinVal || null
+          })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Submit failed");
@@ -621,10 +760,135 @@
       }
     }
 
+    function downloadCalendarIcs() {
+      if (!currentPlanId) return;
+      const q = currentPlanToken ? `?token=${encodeURIComponent(currentPlanToken)}` : "";
+      window.location.href = `${API_BASE}/api/patient-plan/${currentPlanId}/calendar.ics${q}`;
+    }
+
+    async function openPatientStickers() {
+      if (!currentPlanId) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/patient-plan/${currentPlanId}/stickers.svg`, {
+          headers: patientHeaders("plan")
+        });
+        if (!res.ok) throw new Error("Unable to generate sticker sheet");
+        const svgText = await res.text();
+        window.open(URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml" })), "_blank", "noopener,noreferrer");
+      } catch (err) {
+        document.getElementById("rem-optin-msg").textContent = err.message;
+      }
+    }
+
+    function _urlBase64ToUint8Array(base64String) {
+      const pad = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const b64 = (base64String + pad).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(b64);
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+
+    async function enableBrowserPush() {
+      const msg = document.getElementById("rem-optin-msg");
+      if (!currentPlanId) return;
+      try {
+        if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+          throw new Error("Push notifications not supported in this browser; use Calendar (.ics) or WhatsApp/IVR.");
+        }
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") throw new Error("Notification permission declined.");
+        const keyRes = await fetch(`${API_BASE}/api/push/vapid-public-key`);
+        const keyData = await keyRes.json();
+        if (!keyData.vapid_public_key) throw new Error("VAPID key not configured on server.");
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: _urlBase64ToUint8Array(keyData.vapid_public_key)
+        });
+        const j = sub.toJSON();
+        const res = await fetch(`${API_BASE}/api/patient-plan/${currentPlanId}/push-subscribe`, {
+          method: "POST",
+          headers: Object.assign({ "Content-Type": "application/json" }, patientHeaders("plan")),
+          body: JSON.stringify({
+            endpoint: j.endpoint,
+            p256dh: (j.keys && j.keys.p256dh) || null,
+            auth: (j.keys && j.keys.auth) || null,
+            device_type: "phone",
+            channel: "webpush"
+          })
+        });
+        if (!res.ok) throw new Error("Failed to register push subscription");
+        msg.textContent = "Locked-screen Web Push alerts enabled!";
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    }
+
+    async function savePhoneReminderOptIn() {
+      const msg = document.getElementById("rem-optin-msg");
+      const phone = (document.getElementById("rem-phone").value || "").trim();
+      const channel = document.getElementById("rem-channel").value || "whatsapp";
+      if (!currentPlanId || phone.length < 8) {
+        msg.textContent = "Enter a valid phone number with country code (e.g. +91...).";
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/patient-plan/${currentPlanId}/push-subscribe`, {
+          method: "POST",
+          headers: Object.assign({ "Content-Type": "application/json" }, patientHeaders("plan")),
+          body: JSON.stringify({
+            endpoint: `${channel}:${phone}`,
+            device_type: "phone",
+            channel,
+            whatsapp_number: phone
+          })
+        });
+        if (!res.ok) throw new Error("Could not save phone reminder opt-in");
+        msg.textContent = `Saved ${channel.toUpperCase()} reminder for ${phone}.`;
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    }
+
+    async function eraseMyPlanData() {
+      if (!currentPlanId) return;
+      if (!confirm("Permanently delete your prescription plan, encrypted images, and dose history?")) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/patient-plan/${currentPlanId}`, {
+          method: "DELETE",
+          headers: patientHeaders("plan")
+        });
+        if (!res.ok) throw new Error("Could not erase data");
+        localStorage.removeItem("medchitra_plan_id");
+        localStorage.removeItem("medchitra_plan_token");
+        localStorage.removeItem("medchitra_request_id");
+        localStorage.removeItem("medchitra_request_token");
+        localStorage.removeItem("medchitra_cached_bundle");
+        currentPlanId = null;
+        currentPlanToken = null;
+        currentRequestId = null;
+        currentRequestToken = null;
+        setScheduleTabsEnabled(false);
+        document.getElementById("tracker-box").style.display = "none";
+        document.getElementById("upload-msg").textContent = "All your prescription & plan records were permanently erased.";
+      } catch (err) {
+        document.getElementById("upload-msg").textContent = err.message;
+      }
+    }
+
     function handleRequestUpdate(req) {
       if (!req || !req.request_id) return;
       currentRequestId = req.request_id;
       localStorage.setItem("medchitra_request_id", currentRequestId);
+      if (req.request_token) {
+        currentRequestToken = req.request_token;
+        localStorage.setItem("medchitra_request_token", currentRequestToken);
+      }
+      if (req.plan_token) {
+        currentPlanToken = req.plan_token;
+        localStorage.setItem("medchitra_plan_token", currentPlanToken);
+      }
 
       document.getElementById("tracker-box").style.display = "block";
       document.getElementById("req-id-pill").textContent = `Request #${req.request_id}`;
@@ -719,6 +983,10 @@
       if (bundle.plan_id) {
         currentPlanId = bundle.plan_id;
         localStorage.setItem("medchitra_plan_id", currentPlanId);
+        if (bundle.plan_token) {
+          currentPlanToken = bundle.plan_token;
+          localStorage.setItem("medchitra_plan_token", currentPlanToken);
+        }
         setScheduleTabsEnabled(true);
         document.getElementById("unlocked-actions").style.display = "block";
         document.getElementById("pair-code-box").textContent = currentPlanId;
@@ -741,9 +1009,11 @@
     }
 
     function connectRequestEvents(requestId) {
-      if (!requestId || !("EventSource" in window)) return;
+      if (!requestId || !("EventSource" in window) || !currentRequestToken) return;
       if (requestEventSource) requestEventSource.close();
-      requestEventSource = new EventSource(`${API_BASE}/api/requests/${requestId}/events`);
+      requestEventSource = new EventSource(
+        `${API_BASE}/api/requests/${requestId}/events?token=${encodeURIComponent(currentRequestToken)}`
+      );
       requestEventSource.onopen = () => updateSyncBadge(`Tracking #${requestId}`, "live");
       requestEventSource.onmessage = (evt) => {
         try {
@@ -754,9 +1024,11 @@
     }
 
     function connectPlanEvents(planId) {
-      if (!planId || !("EventSource" in window)) return;
+      if (!planId || !("EventSource" in window) || !currentPlanToken) return;
       if (planEventSource) planEventSource.close();
-      planEventSource = new EventSource(`${API_BASE}/api/patient-plan/${planId}/events`);
+      planEventSource = new EventSource(
+        `${API_BASE}/api/patient-plan/${planId}/events?token=${encodeURIComponent(currentPlanToken)}`
+      );
       planEventSource.onopen = () => updateSyncBadge(`Synced · ${planId}`, "live");
       planEventSource.onmessage = (evt) => {
         try {
@@ -782,7 +1054,9 @@
 
     async function loadPlanFromServer(planId) {
       try {
-        const res = await fetch(`${API_BASE}/api/patient-plan/${planId}`);
+        const res = await fetch(`${API_BASE}/api/patient-plan/${planId}`, {
+          headers: patientHeaders("plan")
+        });
         if (!res.ok) throw new Error("Plan not found");
         const bundle = await res.json();
         applyPlanBundle(bundle);
@@ -800,7 +1074,9 @@
 
     async function loadRequestFromServer(requestId) {
       try {
-        const res = await fetch(`${API_BASE}/api/requests/${requestId}`);
+        const res = await fetch(`${API_BASE}/api/requests/${requestId}`, {
+          headers: patientHeaders("request")
+        });
         if (!res.ok) return false;
         const data = await res.json();
         handleRequestUpdate(data);
@@ -818,7 +1094,7 @@
       try {
         await fetch(`${API_BASE}/api/device/pair/${currentPlanId}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: patientHeaders("plan", { "Content-Type": "application/json" }),
           body: JSON.stringify({ device_name: dname, device_type: dtype })
         });
       } catch (_) {}
@@ -827,6 +1103,7 @@
     async function copyPairUrl(mode) {
       const url = new URL(window.location.href);
       if (currentPlanId) url.searchParams.set("plan", currentPlanId);
+      if (currentPlanToken) url.searchParams.set("token", currentPlanToken);
       url.searchParams.set("mode", mode);
       const link = url.toString();
       try {
@@ -913,10 +1190,26 @@
       </svg></div>`;
     }
 
-    function svgSinglePill(color, shape, form = "tablet") {
+    function svgSinglePill(color, shape, form = "tablet", opts = {}) {
       const fill = COLOR_MAP[color] || "#94a3b8";
       const stroke = "#1e293b";
+      const num = opts.numerator || 1;
+      const den = opts.denominator || 1;
+      const ml = opts.ml || null;
+
       if (form === "syrup") {
+        if (ml && ml > 0) {
+          const ratio = Math.min(1, Math.max(0.18, ml / 15));
+          const fillH = Math.round(18 * ratio);
+          const fillY = 27 - fillH;
+          return `<svg width="32" height="34" viewBox="0 0 32 34">
+            <path d="M7 6 H25 L22 29 H10 Z" fill="#f8fafc" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+            <rect x="9.5" y="${fillY}" width="13" height="${fillH}" rx="2" fill="${fill}" opacity="0.88"/>
+            <line x1="11" y1="14" x2="15" y2="14" stroke="${stroke}" stroke-width="1.3"/>
+            <line x1="11" y1="20" x2="16" y2="20" stroke="${stroke}" stroke-width="1.3"/>
+            <line x1="11" y1="25" x2="14" y2="25" stroke="${stroke}" stroke-width="1.3"/>
+          </svg>`;
+        }
         return `<svg width="26" height="34" viewBox="0 0 26 34">
           <rect x="9" y="2" width="8" height="5" rx="1.5" fill="#475569" stroke="${stroke}" stroke-width="1.6"/>
           <rect x="5" y="7" width="16" height="24" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
@@ -945,6 +1238,19 @@
           <line x1="24" y1="11" x2="32" y2="11" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>
         </svg>`;
       }
+      if (den === 2 && num === 1) {
+        return `<svg width="28" height="26" viewBox="0 0 28 26">
+          <path d="M14 3 A10 10 0 0 0 14 23 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+          <path d="M14 3 A10 10 0 0 1 14 23" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="2.5 2"/>
+          <line x1="14" y1="2" x2="14" y2="24" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="2.5 2"/>
+        </svg>`;
+      }
+      if (den === 4 && num === 1) {
+        return `<svg width="28" height="26" viewBox="0 0 28 26">
+          <circle cx="14" cy="13" r="10" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="2.5 2"/>
+          <path d="M14 13 L14 3 A10 10 0 0 0 4 13 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+        </svg>`;
+      }
       if (shape === "capsule" || form === "capsule") {
         return `<svg width="40" height="24" viewBox="0 0 40 24">
           <rect x="3" y="4" width="34" height="16" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
@@ -965,6 +1271,25 @@
         <line x1="6" y1="13" x2="20" y2="13" stroke="${stroke}" stroke-width="1.4" opacity="0.45"/>
         <path d="M8.5 8 A6 6 0 0 1 17 7.5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
       </svg>`;
+    }
+
+    function svgScheduleBadge(freq, weeklyDays) {
+      if (freq === "weekly_days") {
+        const order = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+        const active = new Set((weeklyDays || []).map((d) => String(d).toLowerCase()));
+        const dots = order.map((d, i) => {
+          const cx = 5 + i * 6;
+          const on = active.has(d);
+          return `<circle cx="${cx}" cy="6" r="2.2" fill="${on ? "#f04e23" : "#cbd5e1"}"/>`;
+        }).join("");
+        return `<svg width="46" height="12" viewBox="0 0 46 12">${dots}</svg>`;
+      }
+      if (freq === "prn_sos") {
+        return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f04e23" stroke-width="2.4" stroke-linecap="round">
+          <polyline points="2 12 6 12 9 4 15 20 18 12 22 12"/>
+        </svg>`;
+      }
+      return "";
     }
 
     function svgRestSlot() {
@@ -990,10 +1315,10 @@
       const lang = document.getElementById("lang-select").value;
       const hiSlot = { morning: "सुबह", afternoon: "दोपहर", evening: "शाम", night: "रात" }[slot] || slot;
       const taSlot = { morning: "காலை", afternoon: "மதியம்", evening: "மாலை", night: "இரவு" }[slot] || slot;
-      const phrases = {
+        const phrases = {
         en: `${slot}: take ${count} ${count === 1 ? "dose" : "doses"}, ${foodTiming.replace("_", " ")}`,
-        hi: `${hiSlot}: ${foodTiming === "before_food" ? "खाने से पहले" : "खाने के बाद"} दवा लें`,
-        ta: `${taSlot}: ${foodTiming === "before_food" ? "சாப்பிடுவதற்கு முன்" : "சாப்பிட்ட பிறகு"} மருந்து எடுத்துக்கொள்ளுங்கள்`
+        hi: `${hiSlot}: ${foodTiming === "before_food" ? "खाने से पहले" : "खाने के बाद"} ${count} दवा लें।`,
+        ta: `${taSlot}: ${foodTiming === "before_food" ? "சாப்பிடுவதற்கு முன்" : "சாப்பிட்ட பிறகு"} ${count} மருந்து எடுத்துக்கொள்ளுங்கள்.`
       };
       return phrases[lang] || phrases.en;
     }
@@ -1001,7 +1326,9 @@
     async function speakCue(slot, count, foodTiming) {
       if (currentPlanId) {
         try {
-          const res = await fetch(`${API_BASE}/api/device/voice-cue/${currentPlanId}/${slot}`);
+          const res = await fetch(`${API_BASE}/api/device/voice-cue/${currentPlanId}/${slot}`, {
+            headers: patientHeaders("plan")
+          });
           if (res.ok) {
             const blob = await res.blob();
             const audio = new Audio(URL.createObjectURL(blob));
@@ -1030,7 +1357,7 @@
       try {
         const res = await fetch(`${API_BASE}/api/patient-plan/${currentPlanId}/dose`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: patientHeaders("plan", { "Content-Type": "application/json" }),
           body: JSON.stringify({
             slot,
             status,
@@ -1089,7 +1416,14 @@
               food_timing: g.food_icon || "any_time",
               dosage_form: g.form_icon || "tablet",
               pill_color: pills[0] ? pills[0].color : "white",
-              pill_shape: pills[0] ? pills[0].shape : "other"
+              pill_shape: pills[0] ? pills[0].shape : "other",
+              dose_numerator: g.dose_numerator || 1,
+              dose_denominator: g.dose_denominator || 1,
+              dose_amount_ml: g.dose_amount_ml || null,
+              frequency_type: g.frequency_type || "daily",
+              weekly_days: g.weekly_days || [],
+              blister_thumb_url: g.blister_thumb_url || null,
+              package_visual_tag: g.package_visual_tag || null
             },
             cnt: pills.length,
             pills
@@ -1125,17 +1459,29 @@
         pillBox.className = "pill-item";
         pillBox.onclick = () => speakCue(slotKey, cnt, item.food_timing);
         const form = item.dosage_form || "tablet";
-        let trayHtml = "";
+        let trayHtml = svgScheduleBadge(item.frequency_type, item.weekly_days);
+        const itemOpts = {
+          numerator: item.dose_numerator || 1,
+          denominator: item.dose_denominator || 1,
+          ml: item.dose_amount_ml || null
+        };
         if (Array.isArray(pills)) {
           pills.forEach((p) => {
-            trayHtml += svgSinglePill(p.color, p.shape, form);
+            trayHtml += svgSinglePill(p.color, p.shape, form, {
+              numerator: p.numerator || itemOpts.numerator,
+              denominator: p.denominator || itemOpts.denominator,
+              ml: p.ml || itemOpts.ml
+            });
           });
         } else {
           for (let k = 0; k < cnt; k++) {
-            trayHtml += svgSinglePill(item.pill_color, item.pill_shape, form);
+            trayHtml += svgSinglePill(item.pill_color, item.pill_shape, form, itemOpts);
           }
         }
-        pillBox.innerHTML = `${svgFood(item.food_timing)}<div class="pills-tray">${trayHtml}</div>`;
+        const blisterHtml = item.blister_thumb_url
+          ? `<img src="${item.blister_thumb_url}" alt="Medicine strip" style="width:68px;height:44px;object-fit:cover;border-radius:10px;border:2px solid #cbd5e1;flex-shrink:0;" />`
+          : "";
+        pillBox.innerHTML = `${svgFood(item.food_timing)}${blisterHtml}<div class="pills-tray">${trayHtml}</div>`;
         group.appendChild(pillBox);
       });
       return group;
@@ -1337,13 +1683,22 @@
       const params = new URLSearchParams(window.location.search);
       const urlPlan = params.get("plan");
       const urlReq = params.get("request");
+      const urlTok = params.get("token");
       const urlMode = params.get("mode");
 
       if (urlPlan) {
         currentPlanId = urlPlan;
         localStorage.setItem("medchitra_plan_id", urlPlan);
+        if (urlTok) {
+          currentPlanToken = urlTok;
+          localStorage.setItem("medchitra_plan_token", urlTok);
+        }
         await loadPlanFromServer(urlPlan);
       } else if (urlReq) {
+        if (urlTok) {
+          currentRequestToken = urlTok;
+          localStorage.setItem("medchitra_request_token", urlTok);
+        }
         await loadRequestFromServer(urlReq);
       } else if (currentRequestId) {
         await loadRequestFromServer(currentRequestId);

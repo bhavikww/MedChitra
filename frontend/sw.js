@@ -1,9 +1,13 @@
-const CACHE_NAME = "medchitra-shell-v3";
+const CACHE_NAME = "medchitra-shell-v4";
 const SHELL_URLS = [
   "/",
   "/index.html",
   "/manifest.json",
   "/icon.svg",
+  "/assets/medchitra-icon-192.png",
+  "/assets/medchitra-icon-512.png",
+  "/assets/medchitra-icon-180.png",
+  "/assets/medchitra-brand-card.png",
   "/assets/bg-morning.jpg",
   "/assets/bg-afternoon.jpg",
   "/assets/bg-evening.jpg",
@@ -68,6 +72,39 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       });
+    })
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let data = { title: "MedChitra Dose Reminder", body: "Time to take your scheduled medicine.", plan_id: "" };
+  try {
+    if (event.data) {
+      data = Object.assign(data, event.data.json());
+    }
+  } catch (e) {
+    if (event.data) data.body = event.data.text();
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "MedChitra Reminder", {
+      body: data.body || "Open MedChitra to hear your voice cue.",
+      icon: "/assets/medchitra-icon-192.png",
+      badge: "/assets/medchitra-icon-192.png",
+      vibrate: [250, 100, 250],
+      data: { url: data.plan_id ? `/?plan=${encodeURIComponent(data.plan_id)}&tab=patient` : "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
 });

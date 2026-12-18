@@ -5,6 +5,8 @@ SlotName = Literal["morning", "afternoon", "evening", "night"]
 LanguageCode = Literal["en", "ta", "hi"]
 DoseStatus = Literal["pending", "taken", "snoozed", "missed"]
 RequestStatus = Literal["uploaded", "ai_parsed", "under_review", "approved", "rejected"]
+FrequencyType = Literal["daily", "weekly_days", "prn_sos", "taper"]
+WeekdayCode = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 DeviceType = Literal[
     "phone",
     "tablet",
@@ -55,11 +57,21 @@ class PharmacistProfile(BaseModel):
 
 
 class PharmacistLoginRequest(BaseModel):
-    access_key: str = Field(min_length=1)
-    name: str = Field(default="Dr. Ananya Rao", min_length=1, max_length=80)
-    qualification: str = Field(default="B.Pharm, M.Pharm (Clinical)", min_length=1, max_length=120)
-    license_id: str = Field(default="RPH-IN-48291", min_length=1, max_length=64)
-    pharmacy_name: str = Field(default="MedChitra Central Verification", max_length=120)
+    username: str = Field(default="ananya.rao", min_length=2, max_length=64)
+    password: Optional[str] = Field(default=None, min_length=1, max_length=128)
+    access_key: Optional[str] = Field(default=None, min_length=1, max_length=128)
+
+
+class PharmacistAccountCreateRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=64)
+    password: str = Field(min_length=8, max_length=128)
+    name: str = Field(min_length=2, max_length=80)
+    qualification: str = Field(min_length=2, max_length=120)
+    license_id: str = Field(min_length=6, max_length=32)
+    council_registry: str = Field(default="PCI-KA", min_length=2, max_length=24)
+    hpr_id: Optional[str] = Field(default=None, max_length=32)
+    pharmacy_name: str = Field(default="MedChitra Verified Partner", max_length=120)
+    role: Literal["pharmacist", "senior_pharmacist", "admin"] = "pharmacist"
 
 
 class DosingItem(BaseModel):
@@ -76,10 +88,19 @@ class DosingItem(BaseModel):
     afternoon_count: int = Field(default=0, ge=0)
     evening_count: int = Field(default=0, ge=0)
     night_count: int = Field(default=0, ge=0)
+    dose_numerator: int = Field(default=1, ge=1, le=12)
+    dose_denominator: int = Field(default=1, ge=1, le=4)
+    dose_amount_ml: Optional[float] = Field(default=None, gt=0, le=100)
+    frequency_type: FrequencyType = "daily"
+    weekly_days: List[WeekdayCode] = Field(default_factory=list)
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
     food_timing: Literal[
         "before_food", "after_food", "with_food", "any_time", "empty_stomach"
     ] = "any_time"
     duration_days: Optional[int] = None
+    blister_thumb_url: Optional[str] = Field(default=None, max_length=250000)
+    package_visual_tag: Optional[str] = Field(default=None, max_length=80)
     needs_pharmacist_review: bool = True
 
 
@@ -95,29 +116,48 @@ class ApprovedPlanRequest(BaseModel):
     items: List[DosingItem]
     language: LanguageCode = "en"
     slot_times: Optional[SlotTimes] = None
+    timezone: str = Field(default="Asia/Kolkata", min_length=2, max_length=64)
     patient_label: Optional[str] = None
     pharmacist: Optional[PharmacistProfile] = None
+    pin: Optional[str] = Field(default=None, min_length=4, max_length=12)
+    consent_accepted: bool = True
+    cloud_ai_consent: bool = False
 
 
 class SamplePrescriptionRequest(BaseModel):
     language: LanguageCode = "en"
+    timezone: str = Field(default="Asia/Kolkata", min_length=2, max_length=64)
     patient_note: Optional[str] = Field(default=None, max_length=200)
+    consent_accepted: bool = True
+    cloud_ai_consent: bool = False
+    pin: Optional[str] = Field(default=None, min_length=4, max_length=12)
 
 
 class PharmacistApproveRequest(BaseModel):
     items: List[DosingItem]
     language: LanguageCode = "en"
     slot_times: Optional[SlotTimes] = None
+    timezone: Optional[str] = Field(default=None, min_length=2, max_length=64)
     notes: Optional[str] = Field(default=None, max_length=300)
 
 
+class ClinicalVerifyRequest(BaseModel):
+    items: List[DosingItem]
+    patient_health_profile: Optional[str] = Field(default=None, max_length=500)
+
+
 class PharmacistRejectRequest(BaseModel):
-    reason: str = Field(default="Prescription image is unclear. Please upload a sharper photo.", min_length=3, max_length=300)
+    reason: str = Field(
+        default="Prescription image is unclear. Please upload a sharper photo.",
+        min_length=3,
+        max_length=300,
+    )
 
 
 class UpdateScheduleRequest(BaseModel):
     slot_times: SlotTimes
     language: Optional[LanguageCode] = None
+    timezone: Optional[str] = Field(default=None, min_length=2, max_length=64)
 
 
 class VoiceRequest(BaseModel):
@@ -136,6 +176,15 @@ class DoseActionRequest(BaseModel):
 class DevicePairRequest(BaseModel):
     device_name: str = Field(min_length=1, max_length=64)
     device_type: DeviceType = "phone"
+
+
+class PushSubscribeRequest(BaseModel):
+    endpoint: str = Field(min_length=8, max_length=1000)
+    p256dh: Optional[str] = None
+    auth: Optional[str] = None
+    device_type: DeviceType = "phone"
+    channel: Literal["webpush", "whatsapp", "ivr"] = "webpush"
+    whatsapp_number: Optional[str] = Field(default=None, max_length=24)
 
 
 class AssistantIntentRequest(BaseModel):

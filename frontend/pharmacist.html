@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedChitra · Pharmacist Verification Portal</title>
+  <link rel="icon" href="/assets/medchitra-icon-192.png" type="image/png" sizes="192x192" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/medchitra-icon-180.png" />
   <style>
     :root {
       --bg: #0f1115;
@@ -25,7 +27,12 @@
       padding: 14px 22px; background: #14171d; border-bottom: 1px solid #2b303a;
     }
     .brand { font-weight: 800; font-size: 19px; }
-    .brand span { color: var(--accent); }
+    .brand span { color: #2dd4bf; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 9px; object-fit: cover;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+    }
     .role-tag {
       font-size: 11px; padding: 4px 10px; border-radius: 999px;
       background: #2b1712; border: 1px solid var(--accent); color: #fdba74; font-weight: 700;
@@ -94,6 +101,7 @@
 <body>
   <header>
     <div style="display:flex; align-items:center; gap:10px;">
+      <img src="/assets/medchitra-icon-192.png" alt="MedChitra" class="brand-logo" />
       <div class="brand">Med<span>Chitra</span> · Verification Portal</div>
       <span class="role-tag">PHARMACIST &amp; DEV TEAM ONLY</span>
     </div>
@@ -106,36 +114,22 @@
   <div class="container">
     <!-- PHARMACIST LOGIN -->
     <div id="login-view" class="box login-card">
-      <h2 style="margin-top:0;">Pharmacist Sign-In</h2>
+      <h2 style="margin-top:0;">Verified Pharmacist Sign-In</h2>
       <p style="font-size:13px; color:var(--muted);">
-        Restricted verification console. Customers cannot access this portal from the patient app.
+        Authenticated against MedChitra's registered pharmacist registry (PBKDF2 credentials, verified council/NPI license on record, brute-force lockout, and immutable audit logs).
       </p>
-      <div style="margin-top:12px;">
-        <label class="field-label">
-          Pharmacist / Dev Access Key (default local key: <code>medchitra-pharm-2026</code>)
-          <input type="password" id="login-key" value="medchitra-pharm-2026" />
-        </label>
-      </div>
       <div class="login-grid">
         <label class="field-label">
-          Pharmacist Name
-          <input type="text" id="login-name" value="Dr. Ananya Rao" />
+          Registered Pharmacist Username
+          <input type="text" id="login-username" placeholder="e.g. ananya.rao" autocomplete="username" />
         </label>
         <label class="field-label">
-          Qualification
-          <input type="text" id="login-qual" value="B.Pharm, M.Pharm (Clinical)" />
-        </label>
-        <label class="field-label">
-          Registration / License ID
-          <input type="text" id="login-license" value="RPH-IN-48291" />
-        </label>
-        <label class="field-label">
-          Pharmacy / Verification Center
-          <input type="text" id="login-pharmacy" value="MedChitra Central Verification" />
+          Password
+          <input type="password" id="login-password" placeholder="Enter your pharmacist password" autocomplete="current-password" />
         </label>
       </div>
-      <div style="margin-top:16px; display:flex; align-items:center; gap:12px;">
-        <button class="btn" onclick="loginPharmacist()">Enter Verification Queue</button>
+      <div style="margin-top:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <button class="btn" onclick="loginPharmacist()">Sign In to Verification Queue</button>
         <span id="login-msg" style="font-size:13px; color:#fca5a5;"></span>
       </div>
     </div>
@@ -144,10 +138,15 @@
     <div id="portal-view" style="display:none;">
       <div class="portal-grid">
         <div class="box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
             <h3 style="margin:0;">Incoming Queue</h3>
-            <button class="btn small secondary" onclick="refreshQueue()">Refresh</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn small secondary" onclick="checkComplianceStatus()">Audit &amp; PHI Check</button>
+              <button class="btn small secondary" onclick="purgeExpiredPhiImages()">Purge Expired PHI</button>
+              <button class="btn small secondary" onclick="refreshQueue()">Refresh</button>
+            </div>
           </div>
+          <div id="compliance-box" class="ocr-box" style="display:none; margin-bottom:10px; font-size:12px;"></div>
           <div id="queue-list" style="font-size:13px; color:var(--muted);">No prescription requests yet.</div>
         </div>
 
@@ -187,6 +186,12 @@
             </div>
             <div id="draft-list"></div>
 
+            <div style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="drug-search-q" placeholder="Offline FTS5 drug lookup (e.g. Dolo, Methotrexate, Pan-D)..." style="max-width:340px;" />
+              <button type="button" class="btn small secondary" onclick="searchDrugCatalog()">Lookup Salt &amp; Limits</button>
+            </div>
+            <div id="drug-search-out" class="ocr-box" style="margin-top:8px; display:none;"></div>
+
             <div class="schedule-grid">
               <label class="field-label">Morning Alarm<input type="time" id="time-morning" value="08:00" /></label>
               <label class="field-label">Afternoon Alarm<input type="time" id="time-afternoon" value="13:00" /></label>
@@ -205,12 +210,17 @@
               </label>
               <label class="field-label">
                 Pharmacist Note (Visible to Patient)
-                <input type="text" id="sel-notes" placeholder="e.g., Take Pan-D 30 mins before breakfast." />
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input type="text" id="sel-notes" placeholder="e.g., Take Pan-D 30 mins before breakfast." />
+                  <button type="button" id="dictate-btn" class="btn small secondary" onclick="toggleDictateNote()" title="Dictate note (gpt-4o-mini-transcribe)">🎙 Dictate</button>
+                </div>
               </label>
             </div>
 
             <div style="margin-top:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <button class="btn secondary" onclick="runClinicalVerify()">⚕ Verify Chemistry &amp; Patient Safety (OpenAI)</button>
               <button class="btn ok" onclick="approveSelected()">✓ Approve &amp; Publish to Patient</button>
+              <button class="btn secondary" id="stickers-btn" onclick="openStickersSheet()" style="display:none;">🏷 Print Strip Stickers</button>
               <span id="action-msg" style="font-size:13px; color:#86efac;"></span>
             </div>
           </div>
@@ -238,6 +248,42 @@
           <button id="dl-invalid-btn" class="btn small danger" style="display:none;" onclick="downloadSplit('invalid')">Download medchitra_invalid.jsonl</button>
         </div>
       </div>
+
+      <!-- PHARMACIST HPR KYC, AUDIT TRAIL & INFRASTRUCTURE STATUS -->
+      <div class="box" style="margin-top: 18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="margin:0;">Governance, Pharmacist HPR KYC &amp; System Health</h3>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+              Inspect 457k-row FTS5 catalog &amp; cluster health, immutable SHA-256 audit chain, and State Council / ABDM HPR verification status.
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn small secondary" onclick="loadInfraStatus()">System &amp; Catalog Status</button>
+            <button class="btn small secondary" onclick="loadAuditLogs()">Audit Chain Logs</button>
+            <button class="btn small secondary" onclick="loadPharmacistDirectory()">Pharmacist KYC Directory</button>
+            <button class="btn small secondary" onclick="toggleProvisionForm()">+ Provision Pharmacist</button>
+          </div>
+        </div>
+        <div id="provision-form" style="display:none; margin-top:12px; padding:12px; border:1px solid #334155; border-radius:10px; background:#0f172a;">
+          <div style="font-size:12px; font-weight:700; margin-bottom:8px;">Register New Pharmacist (ABDM HPR / State Council KYC)</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
+            <input id="prov-username" type="text" placeholder="Username (e.g. ravi.kulkarni)" />
+            <input id="prov-password" type="password" placeholder="Password (min 8 chars)" />
+            <input id="prov-name" type="text" placeholder="Full Name" />
+            <input id="prov-qual" type="text" value="B.Pharm" placeholder="Qualification" />
+            <input id="prov-lic" type="text" placeholder="License (e.g. RPH-MH-90211)" />
+            <input id="prov-reg" type="text" value="PCI-MH" placeholder="Council (e.g. PCI-MH)" />
+            <input id="prov-hpr" type="text" placeholder="ABDM HPR ID (optional XX-XXXX-XXXX-XXXX)" />
+          </div>
+          <div style="margin-top:8px; display:flex; align-items:center; gap:10px;">
+            <button class="btn small ok" onclick="provisionPharmacist()">Create &amp; Check KYC</button>
+            <span id="prov-msg" style="font-size:12px; color:#cbd5e1;"></span>
+          </div>
+        </div>
+        <div id="gov-output" class="ocr-box" style="margin-top:12px; display:none; font-size:12px;"></div>
+        <div id="kyc-list" style="margin-top:10px; display:none;"></div>
+      </div>
     </div>
   </div>
 
@@ -259,11 +305,8 @@
 
     async function loginPharmacist() {
       const payload = {
-        access_key: document.getElementById("login-key").value,
-        name: document.getElementById("login-name").value,
-        qualification: document.getElementById("login-qual").value,
-        license_id: document.getElementById("login-license").value,
-        pharmacy_name: document.getElementById("login-pharmacy").value
+        username: document.getElementById("login-username").value.trim(),
+        password: document.getElementById("login-password").value
       };
       document.getElementById("login-msg").textContent = "";
       try {
@@ -276,13 +319,19 @@
         if (!res.ok) throw new Error(data.detail || "Login failed");
         authToken = data.token;
         sessionStorage.setItem("medchitra_pharm_token", authToken);
+        document.getElementById("login-password").value = "";
         enterPortal(data.pharmacist);
       } catch (err) {
         document.getElementById("login-msg").textContent = err.message;
       }
     }
 
-    function logout() {
+    async function logout() {
+      if (authToken) {
+        try {
+          await fetch(`${API_BASE}/api/pharmacist/logout`, { method: "POST", headers: authHeaders() });
+        } catch (_) {}
+      }
       authToken = null;
       sessionStorage.removeItem("medchitra_pharm_token");
       if (queueEventSource) queueEventSource.close();
@@ -291,13 +340,153 @@
       document.getElementById("header-user").style.display = "none";
     }
 
+    async function checkComplianceStatus() {
+      const box = document.getElementById("compliance-box");
+      box.style.display = "block";
+      box.textContent = "Verifying PHI encryption & immutable audit hash chain...";
+      try {
+        const res = await fetch(`${API_BASE}/api/pharmacist/compliance-report`, { headers: authHeaders() });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Compliance check failed");
+        const enc = d.phi_encryption_at_rest || {};
+        const chain = (d.auth_and_audit || {}).audit_chain || {};
+        const cons = d.consent_and_redaction || {};
+        box.textContent =
+          `Zero Plaintext PHI: ${enc.zero_plaintext_phi ? "YES" : "NO"} | ` +
+          `Audit Hash Chain: ${chain.valid ? "VALID" : "BROKEN"} (${chain.checked_entries || 0} entries) | ` +
+          `PII Redacted: ${cons.pii_redacted_before_storage_or_ai || 0}/${cons.total_requests || 0}`;
+      } catch (err) {
+        box.textContent = err.message;
+      }
+    }
+
+    async function purgeExpiredPhiImages() {
+      const box = document.getElementById("compliance-box");
+      box.style.display = "block";
+      try {
+        const res = await fetch(`${API_BASE}/api/pharmacist/purge-expired-images`, {
+          method: "POST",
+          headers: authHeaders()
+        });
+        const d = await res.json();
+        box.textContent = `Purged ${d.purged_count || 0} expired encrypted prescription images.`;
+        await refreshQueue();
+      } catch (err) {
+        box.textContent = err.message;
+      }
+    }
+
     async function enterPortal(pharmacist) {
       document.getElementById("login-view").style.display = "none";
       document.getElementById("portal-view").style.display = "block";
       document.getElementById("header-user").style.display = "flex";
-      document.getElementById("pharm-identity").textContent = `${pharmacist.name} (${pharmacist.license_id})`;
+      const kycTag = pharmacist.verification_status === "verified" ? "✓ Verified" : `⏳ ${pharmacist.verification_status || "Pending KYC"}`;
+      document.getElementById("pharm-identity").textContent = `${pharmacist.name} (${pharmacist.license_id} · ${kycTag})`;
       await refreshQueue();
       connectQueueStream();
+    }
+
+    async function loadInfraStatus() {
+      const out = document.getElementById("gov-output");
+      out.style.display = "block";
+      out.textContent = "Loading system health...";
+      const res = await fetch(`${API_BASE}/api/pharmacist/infra-status`, { headers: authHeaders() });
+      const d = await res.json();
+      if (!res.ok) {
+        out.textContent = d.detail || "Unable to fetch infra status.";
+        return;
+      }
+      const c = d.drug_catalog_stats || {};
+      out.textContent =
+        `DB Backend: ${d.database_backend} | SSE Broker: ${d.sse_broker_mode} | PHI Storage: ${d.phi_storage_backend}\n` +
+        `FTS5 Catalog: ${c.canonical_entries || 0} salts · ${c.brand_aliases || 0} brand aliases · ${c.indexed_brand_rows || 0} indexed rows · ${c.high_alert_entries || 0} high-alert\n` +
+        `External Adapters: Redis=${d.redis_configured} | ABDM-HPR=${d.abdm_hpr_live_configured} | WhatsApp=${d.whatsapp_cloud_configured} | IVR=${d.ivr_twilio_configured}`;
+    }
+
+    async function loadAuditLogs() {
+      const out = document.getElementById("gov-output");
+      out.style.display = "block";
+      out.textContent = "Verifying immutable hash chain...";
+      const res = await fetch(`${API_BASE}/api/pharmacist/audit-logs?limit=15`, { headers: authHeaders() });
+      const d = await res.json();
+      if (!res.ok) {
+        out.textContent = d.detail || "Unable to fetch audit logs.";
+        return;
+      }
+      const chain = d.chain || {};
+      const lines = (d.entries || []).map((e) => `[${e.ts_utc}] ${e.actor_type}:${e.actor_id} -> ${e.action} (${e.resource_type}:${e.resource_id})`);
+      out.textContent = `Audit Chain Valid: ${chain.valid ? "YES" : "NO"} (${chain.checked_entries || 0} entries)\n` + lines.join("\n");
+    }
+
+    async function loadPharmacistDirectory() {
+      const wrap = document.getElementById("kyc-list");
+      wrap.style.display = "block";
+      wrap.textContent = "Loading pharmacist accounts...";
+      const res = await fetch(`${API_BASE}/api/pharmacist/accounts`, { headers: authHeaders() });
+      const d = await res.json();
+      if (!res.ok) {
+        wrap.textContent = d.detail || "Failed to load directory.";
+        return;
+      }
+      wrap.innerHTML = "";
+      (d.accounts || []).forEach((acc) => {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; border:1px solid #334155; border-radius:8px; margin-bottom:6px; font-size:12px;";
+        const left = document.createElement("div");
+        left.textContent = `${acc.name} (@${acc.username}) · ${acc.license_id} · ${acc.council_registry} · Status: ${acc.verification_status || (acc.is_verified ? "verified" : "pending_kyc")}`;
+        row.appendChild(left);
+        if (acc.verification_status !== "verified") {
+          const btn = document.createElement("button");
+          btn.className = "btn small ok";
+          btn.textContent = "Verify KYC";
+          btn.onclick = async () => {
+            const fd = new FormData();
+            fd.append("approve_manual", "true");
+            const vr = await fetch(`${API_BASE}/api/pharmacist/accounts/${encodeURIComponent(acc.username)}/verify-hpr`, {
+              method: "POST",
+              headers: authHeaders(),
+              body: fd
+            });
+            if (vr.ok) await loadPharmacistDirectory();
+          };
+          row.appendChild(btn);
+        }
+        wrap.appendChild(row);
+      });
+    }
+
+    function toggleProvisionForm() {
+      const el = document.getElementById("provision-form");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    async function provisionPharmacist() {
+      const msg = document.getElementById("prov-msg");
+      msg.textContent = "Submitting to State Council / ABDM HPR verifier...";
+      const payload = {
+        username: document.getElementById("prov-username").value.trim(),
+        password: document.getElementById("prov-password").value,
+        name: document.getElementById("prov-name").value.trim(),
+        qualification: document.getElementById("prov-qual").value.trim() || "B.Pharm",
+        license_id: document.getElementById("prov-lic").value.trim(),
+        council_registry: document.getElementById("prov-reg").value.trim() || "PCI-KA",
+        hpr_id: document.getElementById("prov-hpr").value.trim() || null,
+        role: "pharmacist"
+      };
+      try {
+        const res = await fetch(`${API_BASE}/api/pharmacist/accounts`, {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Provisioning failed");
+        const st = (d.account && d.account.verification_status) || "pending_kyc";
+        msg.textContent = `Registered @${d.account.username} (Status: ${st}).`;
+        await loadPharmacistDirectory();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
     }
 
     function connectQueueStream() {
@@ -415,7 +604,13 @@
           cvEl.style.borderColor = "#3b82f6";
           cvEl.style.color = "#93c5fd";
           const reason = cv.fallback_reason ? ` (${cv.fallback_reason})` : "";
-          cvEl.textContent = `ℹ Local macOS Vision OCR used (${cv.matched_count} items parsed${webNote})${reason}`;
+          const engineName = cv.cv_engine || "local CV OCR";
+          cvEl.textContent = `ℹ Cross-platform CV OCR (${engineName}) used (${cv.matched_count} items parsed${webNote})${reason}`;
+        } else if (cv.overall_status === "vlm_fallback") {
+          cvEl.style.borderColor = "#3b82f6";
+          cvEl.style.color = "#93c5fd";
+          const reason = cv.fallback_reason ? ` (${cv.fallback_reason})` : "";
+          cvEl.textContent = `ℹ Backup VLM OCR used (${cv.matched_count} items parsed${webNote})${reason}`;
         } else if (cv.overall_status === "ocr_error") {
           cvEl.style.borderColor = "#dc2626";
           cvEl.style.color = "#fca5a5";
@@ -423,11 +618,45 @@
         } else if (cv.overall_status === "no_lines") {
           cvEl.style.borderColor = "#eab308";
           cvEl.style.color = "#fde047";
-          cvEl.textContent = "⚠ Gemini Vision found 0 dosing lines in this image — please add medicines manually.";
+          cvEl.textContent = "⚠ Vision OCR found 0 dosing lines in this image — please add medicines manually.";
         } else {
           cvEl.style.borderColor = "#3b82f6";
           cvEl.style.color = "#93c5fd";
           cvEl.textContent = `ℹ ${cv.mode.replace(/_/g, " ")} (${cv.matched_count} items parsed${webNote})`;
+        }
+        if (cv.readability) {
+          const rd = cv.readability;
+          const qBadge = rd.readable ? "Sharp" : "LOW QUALITY";
+          cvEl.textContent += `\n\nImage QC: ${qBadge} (${rd.width}x${rd.height}px · blur=${rd.blur_score} · ${rd.latency_ms}ms)`;
+          if (rd.issues && rd.issues.length) cvEl.textContent += ` — ${rd.issues.join(" ")}`;
+        }
+        if (cv.pii_redaction && cv.pii_redaction.redacted_boxes > 0) {
+          cvEl.textContent += `\nPII Guard: Masked ${cv.pii_redaction.redacted_boxes} demographic/contact box(es) before cloud OCR.`;
+        }
+        if (cv.pixel_cross_check && cv.pixel_cross_check.status === "disagreement_detected") {
+          const px = cv.pixel_cross_check;
+          cvEl.textContent += `\nPixel Cross-Check Alerts: ${px.pixel_disagreements.length} diff(s), ${px.missed_by_vision.length} extra line(s).`;
+        }
+        if (cv.tie_breaker_used && cv.tie_breaker_notes) {
+          cvEl.textContent += `\n\n3rd-Opinion Tie-Breaker (${cv.tie_breaker_model || "gpt-4.1"}): ${cv.tie_breaker_notes}`;
+        }
+        if (cv.safety_warnings && cv.safety_warnings.length) {
+          const warnLines = cv.safety_warnings.map((w) => `⚠ [${w.severity.toUpperCase()}] ${w.medicine_name}: ${w.message}`).join("\n");
+          cvEl.textContent += `\n\nClinical Safety Warnings:\n${warnLines}`;
+          if (cv.overall_status === "verified_match" || cv.overall_status === "single_engine") {
+            cvEl.style.borderColor = "#eab308";
+            cvEl.style.color = "#fde047";
+          }
+        }
+        if (cv.clinical_verification && cv.clinical_verification.overall_risk) {
+          const cl = cv.clinical_verification;
+          const chemLines = (cl.medicine_chemistry_profiles || []).map(
+            (p) => `• ${p.medicine_name} [${(p.active_ingredients || []).join(" + ")} | ${p.chemical_class || "N/A"}] — ${p.ph_food_absorption_note || ""} ${p.patient_health_considerations ? "(" + p.patient_health_considerations + ")" : ""}`
+          ).join("\n");
+          const ixLines = (cl.interactions || []).map(
+            (ix) => `⚡ ${ix.pair} (${ix.severity}): ${ix.chemistry_mechanism} — ${ix.recommendation}`
+          ).join("\n");
+          cvEl.textContent += `\n\nOpenAI Chemistry & Health Audit (${cl.model_used || "gpt-4.1-mini"} · Risk: ${cl.overall_risk.toUpperCase()} · Rx Alignment: ${cl.prescription_alignment_ok ? "OK" : "CHECK"}):\n${cl.alignment_notes || ""}\n${cl.patient_health_notes || ""}${chemLines ? "\n" + chemLines : ""}${ixLines ? "\n" + ixLines : ""}`;
         }
       } else {
         cvEl.style.display = "none";
@@ -442,6 +671,8 @@
         document.getElementById("time-night").value = (req.slot_times && req.slot_times.night) || "21:00";
         document.getElementById("sel-notes").value = (req.pharmacist && req.pharmacist.notes) || "";
         document.getElementById("action-msg").textContent = "";
+        const stBtn = document.getElementById("stickers-btn");
+        if (stBtn) stBtn.style.display = req.plan_id ? "inline-flex" : "none";
         renderDraftList();
       }
     }
@@ -478,11 +709,35 @@
         afternoon_count: 0,
         evening_count: 0,
         night_count: 0,
+        dose_numerator: 1,
+        dose_denominator: 1,
+        dose_amount_ml: null,
+        frequency_type: "daily",
+        weekly_days: [],
         food_timing: "after_food",
         duration_days: 5,
         needs_pharmacist_review: true
       });
       renderDraftList();
+    }
+
+    async function searchDrugCatalog() {
+      const q = (document.getElementById("drug-search-q").value || "").trim();
+      const out = document.getElementById("drug-search-out");
+      out.style.display = "block";
+      try {
+        const res = await fetch(`${API_BASE}/api/drugs/search?q=${encodeURIComponent(q)}&limit=6`);
+        const data = await res.json();
+        if (!data.results || !data.results.length) {
+          out.textContent = "No matching drug in local FTS5 catalog.";
+          return;
+        }
+        out.textContent = data.results.map((d) =>
+          `${d.canonical_salt.toUpperCase()} [${d.drug_class}] · Brands: ${d.brand_aliases.join(", ")} · Max/day: ${d.max_daily_mg ? d.max_daily_mg + "mg" : "N/A"}${d.high_alert ? " · HIGH ALERT" : ""}\n  Note: ${d.clinical_note}`
+        ).join("\n");
+      } catch (err) {
+        out.textContent = "Lookup failed: " + err.message;
+      }
     }
 
     function renderDraftList() {
@@ -527,6 +782,39 @@
           row.appendChild(makeLabeledField(lbl, inp));
         });
 
+        row.appendChild(makeLabeledField("Unit", makeSelect(
+          [["1/1", "1 Whole"], ["1/2", "1/2 Half"], ["1/4", "1/4 Quarter"]],
+          `${item.dose_numerator || 1}/${item.dose_denominator || 1}`,
+          (val) => {
+            const [num, den] = val.split("/").map((x) => parseInt(x, 10));
+            editableItems[idx].dose_numerator = num;
+            editableItems[idx].dose_denominator = den;
+          }
+        )));
+
+        const mlInp = document.createElement("input");
+        mlInp.type = "number";
+        mlInp.step = "0.5";
+        mlInp.min = "0";
+        mlInp.placeholder = "mL";
+        mlInp.value = item.dose_amount_ml != null ? String(item.dose_amount_ml) : "";
+        mlInp.onchange = () => {
+          const v = parseFloat(mlInp.value);
+          editableItems[idx].dose_amount_ml = Number.isFinite(v) && v > 0 ? v : null;
+        };
+        row.appendChild(makeLabeledField("mL", mlInp));
+
+        row.appendChild(makeLabeledField("Schedule", makeSelect(
+          [["daily", "Daily"], ["weekly_days", "Weekly"], ["prn_sos", "SOS/PRN"], ["taper", "Taper"]],
+          item.frequency_type || "daily",
+          (val) => {
+            editableItems[idx].frequency_type = val;
+            if (val === "weekly_days" && (!editableItems[idx].weekly_days || !editableItems[idx].weekly_days.length)) {
+              editableItems[idx].weekly_days = ["mon"];
+            }
+          }
+        )));
+
         row.appendChild(makeLabeledField("Food", makeSelect(
           [
             ["before_food", "Before Food"],
@@ -538,6 +826,39 @@
           item.food_timing || "any_time",
           (val) => { editableItems[idx].food_timing = val; }
         )));
+
+        const stripLabel = document.createElement("label");
+        stripLabel.className = "btn small secondary";
+        stripLabel.style.cursor = "pointer";
+        stripLabel.title = "Capture actual blister strip thumbnail to disambiguate lookalike pills";
+        stripLabel.textContent = item.blister_thumb_url ? "✓ Strip" : "📷 Strip";
+        if (item.blister_thumb_url) stripLabel.style.borderColor = "#22c55e";
+        const stripInput = document.createElement("input");
+        stripInput.type = "file";
+        stripInput.accept = "image/*";
+        stripInput.capture = "environment";
+        stripInput.style.display = "none";
+        stripInput.onchange = () => {
+          const f = stripInput.files && stripInput.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement("canvas");
+              const scale = Math.min(1, 280 / Math.max(img.width, 1), 180 / Math.max(img.height, 1));
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+              editableItems[idx].blister_thumb_url = canvas.toDataURL("image/jpeg", 0.72);
+              renderDraftList();
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(f);
+        };
+        stripLabel.appendChild(stripInput);
+        row.appendChild(stripLabel);
 
         const delBtn = document.createElement("button");
         delBtn.className = "btn secondary small";
@@ -552,6 +873,40 @@
       });
     }
 
+    function toggleProvisionForm() {
+      const el = document.getElementById("provision-form");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    async function provisionPharmacist() {
+      const msg = document.getElementById("prov-msg");
+      msg.textContent = "Submitting to State Council / ABDM HPR verifier...";
+      const payload = {
+        username: document.getElementById("prov-username").value.trim(),
+        password: document.getElementById("prov-password").value,
+        name: document.getElementById("prov-name").value.trim(),
+        qualification: document.getElementById("prov-qual").value.trim() || "B.Pharm",
+        license_id: document.getElementById("prov-lic").value.trim(),
+        council_registry: document.getElementById("prov-reg").value.trim() || "PCI-KA",
+        hpr_id: document.getElementById("prov-hpr").value.trim() || null,
+        role: "pharmacist"
+      };
+      try {
+        const res = await fetch(`${API_BASE}/api/pharmacist/accounts`, {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Provisioning failed");
+        const st = (d.account && d.account.verification_status) || "pending_kyc";
+        msg.textContent = `Registered @${d.account.username} (Status: ${st}).`;
+        await loadPharmacistDirectory();
+      } catch (err) {
+        msg.textContent = err.message;
+      }
+    }
+
     async function claimSelected() {
       if (!selectedReq) return;
       const res = await fetch(`${API_BASE}/api/pharmacist/requests/${selectedReq.request_id}/claim`, {
@@ -561,6 +916,89 @@
       if (res.ok) {
         document.getElementById("action-msg").textContent = "Claimed — patient tracker now shows Under Pharmacist Review.";
         await refreshQueue();
+      }
+    }
+
+    let dictateRecorder = null;
+    let dictateChunks = [];
+
+    async function toggleDictateNote() {
+      const btn = document.getElementById("dictate-btn");
+      if (dictateRecorder && dictateRecorder.state === "recording") {
+        dictateRecorder.stop();
+        btn.textContent = "⏳ Transcribing...";
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("action-msg").textContent = "Microphone recording not supported in this browser.";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        dictateChunks = [];
+        dictateRecorder = new MediaRecorder(stream);
+        dictateRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) dictateChunks.push(e.data); };
+        dictateRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(dictateChunks, { type: "audio/webm" });
+          const fd = new FormData();
+          fd.append("audio", blob, "note.webm");
+          fd.append("language", document.getElementById("sel-lang").value || "en");
+          try {
+            const res = await fetch(`${API_BASE}/api/pharmacist/dictate-note`, {
+              method: "POST",
+              headers: authHeaders(),
+              body: fd
+            });
+            const data = await res.json();
+            if (res.ok && data.text) {
+              const inp = document.getElementById("sel-notes");
+              inp.value = inp.value ? `${inp.value} ${data.text}` : data.text;
+              document.getElementById("action-msg").textContent = "Dictated note transcribed.";
+            } else {
+              document.getElementById("action-msg").textContent = data.detail || "Transcription unavailable.";
+            }
+          } catch (err) {
+            document.getElementById("action-msg").textContent = "Transcription error: " + err.message;
+          }
+          btn.textContent = "🎙 Dictate";
+        };
+        dictateRecorder.start();
+        btn.textContent = "⏹ Stop";
+      } catch (err) {
+        document.getElementById("action-msg").textContent = "Mic permission denied: " + err.message;
+      }
+    }
+
+    async function runClinicalVerify() {
+      if (!selectedReq) return;
+      document.getElementById("action-msg").textContent = "Running OpenAI clinical, chemistry & patient-health audit...";
+      const res = await fetch(`${API_BASE}/api/pharmacist/requests/${selectedReq.request_id}/clinical-verify`, {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          items: editableItems,
+          patient_health_profile: (selectedReq && selectedReq.patient_note) || null
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.request) {
+        selectedReq = data.request;
+        selectRequest(selectedReq, false);
+        const cv = data.clinical_verification || {};
+        const warnCount = (data.safety_warnings || []).length;
+        if (cv.audit_mode === "local_offline_fts5_only") {
+          document.getElementById("action-msg").textContent =
+            `Local FTS5 Audit Passed (${warnCount} warnings · Cloud OpenAI skipped per patient privacy setting).`;
+        } else if (cv.overall_risk) {
+          document.getElementById("action-msg").textContent =
+            `Clinical & chemistry audit complete (Risk: ${cv.overall_risk.toUpperCase()} · ${warnCount} warnings).`;
+        } else {
+          document.getElementById("action-msg").textContent =
+            `Clinical safety check complete (${warnCount} warnings).`;
+        }
+      } else {
+        document.getElementById("action-msg").textContent = data.detail || "Clinical verification failed";
       }
     }
 
@@ -584,11 +1022,29 @@
       });
       const data = await res.json();
       if (res.ok) {
+        window.__lastApprovedPlanId = data.plan.plan_id;
+        const stBtn = document.getElementById("stickers-btn");
+        if (stBtn) stBtn.style.display = "inline-flex";
         document.getElementById("action-msg").textContent = `Approved! Plan ${data.plan.plan_id} pushed to patient devices.`;
         await refreshQueue();
       } else {
         document.getElementById("action-msg").textContent = data.detail || "Approval failed";
       }
+    }
+
+    async function openStickersSheet() {
+      const planId = (selectedReq && selectedReq.plan_id) || window.__lastApprovedPlanId;
+      if (!planId) return;
+      const res = await fetch(`${API_BASE}/api/patient-plan/${planId}/stickers.svg`, {
+        headers: authHeaders()
+      });
+      if (!res.ok) {
+        document.getElementById("action-msg").textContent = "Could not load Color-Dot Strip Stickers.";
+        return;
+      }
+      const svgText = await res.text();
+      const blob = new Blob([svgText], { type: "image/svg+xml" });
+      window.open(URL.createObjectURL(blob), "_blank", "noopener,noreferrer");
     }
 
     async function rejectSelected() {

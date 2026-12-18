@@ -1,0 +1,9 @@
+# Production Multi-Worker, Omnichannel & Cloud PHI Dependencies
+# Install alongside backend/requirements.txt when deploying multi-worker SaaS:
+#   pip install -r backend/requirements.txt -r backend/requirements-prod.txt
+redis>=5.2.0
+psycopg[binary]>=3.2.0
+sqlalchemy>=2.0.36
+alembic>=1.14.0
+pywebpush>=2.0.1
+boto3>=1.35.0

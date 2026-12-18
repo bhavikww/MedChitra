@@ -9,6 +9,7 @@
 # Credentials, keys & certificates
 kaggle.json
 *credentials*.json
+backend/.medchitra_*
 *.pem
 *.key
 *.p12
@@ -23,9 +24,13 @@ kaggle.json
 *.sqlite
 *.sqlite3
 backend/*.db
+backend/drug_catalog.db
+backend/phi_bucket/
 backend/datasets/*.jsonl
 backend/datasets/*.csv
+backend/datasets/**/*.csv
 backend/datasets/*.zip
+backend/datasets/india_drugs/
 backend/datasets/kaggle_raw/
 backend/datasets/kaggle_test_cases/
 
@@ -39,6 +44,16 @@ backend/__pycache__/
 *.pyo
 .pytest_cache/
 *.log
+
+# Local models, weights & audio cache
+backend/models/
+backend/audio_cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.gguf
 
 # OS & editor temporary files
 .DS_Store

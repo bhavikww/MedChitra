@@ -7,3 +7,10 @@ pydantic==2.10.3
 pillow==11.0.0
 python-dotenv==1.0.1
 httpx==0.28.1
+rapidocr-onnxruntime==1.4.4
+edge-tts==7.4.2
+torch
+transformers
+huggingface_hub
+soundfile
+scipy

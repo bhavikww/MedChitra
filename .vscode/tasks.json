@@ -32,6 +32,12 @@
       "problemMatcher": []
     },
     {
+      "label": "MedChitra: Run Evaluation Suite",
+      "type": "shell",
+      "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/eval_suite.py --fail-on-unsafe",
+      "problemMatcher": []
+    },
+    {
       "label": "MedChitra: Start Server",
       "type": "shell",
       "command": "${workspaceFolder}/backend/venv/bin/python ${workspaceFolder}/backend/ensure_server.py",
